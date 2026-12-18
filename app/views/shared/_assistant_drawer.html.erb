@@ -1,0 +1,40 @@
+<%# @impl PM_ASSISTANT.drawer %>
+<% project = @project if @project&.persisted? && @studio.projects.visible_to(Current.user).exists?(@project.id) %>
+<% task = @task || (@item if @item.is_a?(Task)) %>
+<% post = @board_post || (@post if @post.is_a?(BoardPost)) %>
+<% task = nil unless project && task&.persisted? && task.project_id == project.id %>
+<% post = nil unless project && post&.persisted? && post.project_id == project.id %>
+<div id="pm-assistant-page-context" hidden data-studio-id="<%= @studio.public_id %>"
+     data-threads-url="<%= studio_assistant_threads_path(@studio) %>" data-runs-url="<%= studio_assistant_runs_path(@studio) %>"
+     data-transcribe-url="<%= studio_assistant_transcribe_path(@studio) %>" data-focus-project-id="<%= project&.public_id %>"
+     data-focus-project-label="<%= project&.title %>" data-focus-task-id="<%= task&.public_id %>" data-focus-task-label="<%= task&.title %>"
+     data-focus-board-post-id="<%= post&.public_id %>" data-focus-board-post-label="<%= post&.title %>"
+     data-usage-used="<%= PmAssistantRun.monthly_used_for(@studio) %>" data-usage-limit="<%= @studio.pm_assistant_monthly_limit %>"></div>
+<dialog class="pm-modal" role="presentation">
+  <aside id="pm-assistant-drawer" class="pm-overlay" hidden role="dialog" aria-modal="true" aria-label="PM Assistant"
+         data-turbo-permanent data-controller="assistant-drawer"
+         data-action="turbo:load@document->assistant-drawer#sync click@document->assistant-drawer#launch keydown@document->assistant-drawer#shortcut click->assistant-drawer#backdrop">
+    <div class="pm-drawer-panel">
+      <header>
+        <div class="pm-row"><h2>PM Assistant</h2><span class="pm-usage" data-assistant-drawer-target="usage"></span>
+          <button type="button" class="icon-button" aria-label="Close PM Assistant" data-action="assistant-drawer#close"><%= icon("x") %></button></div>
+        <div class="pm-row"><select aria-label="Recent threads" data-assistant-drawer-target="threads" data-action="assistant-drawer#switchThread"><option value="">New conversation</option></select>
+          <button type="button" class="button" data-assistant-drawer-target="fresh" data-action="assistant-drawer#newThread">New thread</button></div>
+        <div class="pm-focus" data-assistant-drawer-target="focus" hidden><span></span><button aria-label="Clear focus" data-action="assistant-drawer#clearFocus">×</button></div>
+      </header>
+      <div class="pm-transcript" role="log" aria-live="polite" data-assistant-drawer-target="log"></div>
+      <section class="pm-card" hidden data-assistant-drawer-target="card">
+        <strong></strong><div class="pm-details"></div>
+        <div class="pm-row"><button class="button primary" data-action="assistant-drawer#confirm">Confirm</button>
+          <button class="button" data-action="assistant-drawer#cancel">Cancel</button></div>
+      </section>
+      <form data-action="submit->assistant-drawer#submit">
+        <p role="status" data-assistant-drawer-target="status"></p>
+        <label class="sr-only" for="pm-prompt">Message PM Assistant</label>
+        <textarea id="pm-prompt" rows="3" maxlength="4000" placeholder="Ask about your work…" required data-assistant-drawer-target="prompt" data-action="keydown->assistant-drawer#enter"></textarea>
+        <div class="pm-row"><button type="button" class="button" data-assistant-drawer-target="mic" data-action="assistant-drawer#dictate"><%= icon("microphone") %><span>Dictate</span></button>
+          <button class="button primary" data-assistant-drawer-target="send">Send <%= icon("arrow-up") %></button></div>
+      </form>
+    </div>
+  </aside>
+</dialog>

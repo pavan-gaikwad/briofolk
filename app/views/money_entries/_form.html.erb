@@ -1,0 +1,14 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<%= render "shared/errors", records: @entry %>
+<%= form_with model: [@studio, @project, @entry], class: "stack-form" do |form| %>
+  <%= form.hidden_field :lock_version if @entry.persisted? %>
+  <% unless @entry.engagement %><div class="field"><%= render "shared/mention_field", form: form, field: :title, label: "Record name", label_class: nil, control: :text_field, options: { required: true, maxlength: 140 } %></div><% end %>
+  <% if @entry.new_record? %><div class="field"><%= form.label :direction, "Type" %><%= form.select :direction, [["Cost", "cost"], ["Income", "income"]] %></div><% end %>
+  <p class="muted">All amounts in <%= @studio.currency %>.</p><div class="form-columns"><div class="field"><%= form.label :planned_amount, "Planned / estimated amount" %><%= form.number_field :planned_amount, min: 0, max: "9999999999.99", step: "0.01" %></div>
+  <% if @entry.engagement %><p>Agreed: <strong><%= money_amount(@entry.committed_value) %></strong>. <%= link_to "Change the engagement agreement", edit_studio_project_engagement_path(@studio, @project, @entry.engagement) %>.</p><% else %><div class="field"><%= form.label :committed_amount, "Committed cost / expected income" %><%= form.number_field :committed_amount, min: 0, max: "9999999999.99", step: "0.01" %><small>Optional while planning. Required before recording a settlement.</small></div><% end %>
+  </div>
+  <div class="field"><%= form.label :due_on, "Due date" %><%= form.date_field :due_on %></div>
+  <% if @entry.persisted? %><div class="field"><%= render "shared/mention_field", form: form, field: :change_note, label: "Reason for this change", label_class: nil, control: :text_field, options: { required: true, maxlength: 500 } %></div><% end %>
+  <% if @entry.new_record? %><details class="creation-option" <%= 'open' if @entry.errors.any? || @entry.phase_id.present? || @entry.person_id.present? %>><summary><span>Link to work or a person</span></summary><div class="option-fields"><div class="form-columns"><div class="field"><%= form.label :phase_id, "Phase" %><%= form.collection_select :phase_id, @project.phases, :id, :title, include_blank: "No phase" %></div><div class="field"><%= form.label :person_id, "Person" %><%= form.collection_select :person_id, @studio.people.order(:name), :id, :name, include_blank: "No person" %></div></div></div></details><% end %>
+  <div class="form-actions"><%= form.submit "Save money record", class: "button primary" %><%= link_to "Cancel", studio_project_money_entries_path(@studio, @project) %></div>
+<% end %>

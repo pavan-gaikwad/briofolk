@@ -1,0 +1,24 @@
+<article class="landing-letter" aria-labelledby="landing-title">
+  <header class="letter-head">
+    <%= link_to root_path, class: "wordmark" do %><%= image_tag "/briofolk-mark.svg", class: "brand-mark", alt: "", width: 26, height: 26 %>briofolk<% end %>
+    <nav aria-label="Public navigation">
+      <%= link_to "Sign in", new_session_path, class: "text-link letter-signin" %>
+    </nav>
+  </header>
+
+  <div class="letter-body">
+    <h1 id="landing-title">Project management for your studio, your freelancers, and your clients.</h1>
+
+    <p>Most project tools charge per seat or cap guest invites. Agencies end up scattering briefs, files, approvals, and freelancer fees across chats and spreadsheets.</p>
+
+    <p>Briofolk is source-available software that keeps all of it in one calm workspace—with a built-in, permission-scoped AI Project Manager Agent. Freelancers open their deliverables and agreed fee through a private link. Clients review and approve work in one click. Your internal chat and studio margins stay hidden.</p>
+
+    <p class="letter-closing">Self-host free under FSL-1.1 or ask us to host it—less chasing, and <mark>room for everyone</mark> on the project.</p>
+  </div>
+
+  <footer class="letter-actions">
+    <%= link_to "Self-host on GitHub", briofolk_github_url, class: "button primary", target: "_blank", rel: "noopener noreferrer" %>
+    <%= link_to "Hosted & Setup", pricing_path, class: "button secondary" %>
+    <%= link_to "Get in touch", briofolk_contact_mailto, class: "text-link pm-contact-link" %>
+  </footer>
+</article>

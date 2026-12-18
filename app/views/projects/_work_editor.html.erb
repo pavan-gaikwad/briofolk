@@ -1,0 +1,46 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<fieldset class="work-editor-content" data-work-editor-target="content">
+  <% assignee_options = @project.assignable_people.map { |person| [person.studio_name, person.id] } %>
+  <% phases = @project.phases.select(&:persisted?) %>
+  <% tasks = @project.tasks.includes(:assignee, :phase).to_a %>
+  <% @task_comment_summaries = Task.comment_summaries_for(tasks, Current.user) %>
+  <% @task_subtask_summaries = Task.subtask_summaries_for(tasks) %>
+  <% groups = (tasks + @project.milestones.includes(:phase).to_a).group_by(&:phase_id) %>
+  <nav class="task-filters" aria-label="Task filters"><% %w[All Incomplete Completed].each do |filter| %><button type="button" class="button secondary" aria-pressed="<%= filter == 'All' %>" data-filter="<%= filter.downcase %>" data-action="work-editor#filter"><%= filter %></button><% end %></nav>
+  <% (phases + [nil]).each do |phase| %>
+    <% items = groups.fetch(phase&.id, []) %>
+    <% list_tasks = items.grep(Task) %>
+    <% composer_id = phase ? "new-task-#{phase.id}" : "new-task" %>
+    <% composer_label = phase ? "Add task to #{phase.title}" : "Add task" %>
+    <details class="task-list-group" open data-phase-id="<%= phase&.id %>">
+      <summary>
+        <strong><%= phase ? formatted_mention_body(phase, "title", paragraph: false) : "Ungrouped" %></strong>
+        <span class="list-count"><%= list_tasks.empty? ? "0 tasks" : "#{list_tasks.count { |task| Task::CLOSED_STATUSES.include?(task.status) }}/#{list_tasks.size} done" %></span>
+        <% if phase %><%= link_to "Edit", studio_project_edit_work_item_path(@studio, @project, kind: "phases", id: phase.to_param), aria: { label: "Edit phase #{phase.title}" } %><% end %>
+      </summary>
+      <div class="editor-task-list">
+        <% items.sort_by { |item| work_list_order(item) }.each do |item| %>
+          <% if item.is_a?(Milestone) %>
+            <%= render "projects/milestone_row", milestone: item %>
+          <% else %>
+            <%= render "projects/task_row", task: item, phases: phases, assignee_options: assignee_options %>
+          <% end %>
+        <% end %>
+      </div>
+      <%= form_with url: studio_project_work_items_path(@studio, @project, kind: "tasks"), class: "editor-add-task", data: { controller: "task-grammar", task_grammar_today_value: @studio.today.iso8601, action: "submit->task-grammar#submit submit->work-editor#save input->task-grammar#suggest keydown->task-grammar#key", focus_key: composer_id } do |form| %>
+        <%= hidden_field_tag "work_item[target_on]", nil, id: nil %>
+        <%= hidden_field_tag "work_item[phase_id]", phase&.id, id: nil %>
+        <% if @studio.client_item_visibility_enabled? %><label class="client-visibility-choice"><%= check_box_tag "work_item[visible_to_clients]", "1", false, id: nil %> Visible to client</label><% end %>
+        <%= render "shared/mention_field", form: form, record: Task.new(project: @project), scope: "work_item", field: :title, label: composer_label, task_grammar: true, project_context: true, control: :text_field, options: { id: "#{composer_id}-title", placeholder: "+ Add task…", required: true, maxlength: 140, autocomplete: "off", enterkeyhint: "done", aria: { label: composer_label } } %>
+      <% end %>
+    </details>
+  <% end %>
+  <%= form_with url: studio_project_work_items_path(@studio, @project, kind: "phases"), class: "editor-add-phase", data: { action: "submit->work-editor#save", focus_key: "new-phase" } do |form| %>
+    <%= render "shared/mention_field", form: form, record: @project.phases.new, scope: "work_item", field: :title, label: "New list name", control: :text_field, options: { id: "new-list-title", placeholder: "New list name", required: true, maxlength: 140, autocomplete: "off", enterkeyhint: "done" } %><button type="submit">+ Add list</button>
+  <% end %>
+  <details class="work-secondary"><summary>Deliverables</summary>
+  <% @project.deliverables.includes(:phase).order(:id).each do |item| %>
+    <div class="editor-reference"><span class="card-meta"><%= item.model_name.human %></span><%= link_to formatted_mention_body(item, "title", paragraph: false), studio_project_edit_work_item_path(@studio, @project, kind: item.model_name.plural, id: item.to_param) %><% if item.phase %><span class="task-phase-tag"><%= item.phase.title %></span><% end %><% if item.is_a?(Deliverable) %><%= link_to "Submissions & reviews", studio_project_submission_path(@studio, @project, item), class: "card-meta" %><% else %><small><%= item.actual_on ? "Reached" : "Not reached" %></small><% end %><small><%= item.target_on&.to_fs(:long) %></small></div>
+  <% end %>
+  </details>
+</fieldset>

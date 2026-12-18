@@ -1,0 +1,18 @@
+<div class="money-grid money-summary-totals">
+  <% [
+    ["Costs", :committed, "Committed costs", { planned: "Planned costs", paid: "Paid", outstanding: "Outstanding costs" }],
+    ["Income", :received, "Income received", { expected: "Expected income" }]
+  ].each do |heading, primary, label, breakdown| %>
+    <section class="card money-total-card" aria-label="<%= heading %>">
+      <div class="money-card-heading"><h2><%= heading %></h2></div>
+      <p class="money-key-amount"><%= money_amount(@totals[primary]) %></p>
+      <p class="money-caption"><%= label %></p>
+      <dl class="money-card-breakdown">
+        <% breakdown.each do |key, name| %><div><dt><%= name %></dt><dd><%= money_amount(@totals[key]) %></dd></div><% end %>
+      </dl>
+      <% if heading == "Income" %>
+        <div class="money-recovery"><span><%= @totals[:recover].negative? ? "Income above committed cost" : "Cost to recover" %></span><b><%= money_amount(@totals[:recover].abs) %></b><small>Committed costs minus income received.</small></div>
+      <% end %>
+    </section>
+  <% end %>
+</div>

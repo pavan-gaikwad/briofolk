@@ -1,0 +1,22 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<% content_for :title, "#{@project.title} · Conversations" %>
+<div class="workspace project-surface project-chat-workspace">
+  <%= render "projects/header" %>
+  <div class="project-chat-layout">
+
+    <nav class="chat-context-controls" aria-label="Conversation context">
+      <details class="chat-context-section">
+        <summary>People <span><%= @conversation.mentionable_people.count %></span></summary>
+        <ul class="chat-people"><% @conversation.mentionable_people.each do |person| %><li><span class="chat-avatar" aria-hidden="true"><%= person.studio_name.split.map(&:first).first(2).join.upcase %></span><%= person.studio_name %></li><% end %></ul>
+      </details>
+      <details class="chat-context-section">
+        <summary>Private conversations</summary>
+        <p class="muted">Visible only to the core team and the named guest.</p>
+        <ul class="work-list"><% @conversations.reject(&:project_chat?).each do |conversation| %><li><div><%= link_to conversation.title, [@studio, @project, conversation] %><small><%= conversation.engagement ? conversation.engagement.person.name : "Core only" %></small></div></li><% end %></ul>
+        <%= form_with url: studio_project_conversations_path(@studio, @project), class: "stack-form" do %><div class="field"><%= label_tag :title, "New core conversation" %><%= mention_input(Conversation.new(project: @project), :title, name: "title", label: "New core conversation", control: :text_field, required: true, maxlength: 140) %></div><%= submit_tag "Start conversation", class: "button secondary" %><% end %>
+      </details>
+      <div class="chat-context-section"><%= link_to "Project decisions →", studio_project_decisions_path(@studio, @project) %></div>
+    </nav>
+    <%= render "chat", conversation: @conversation, updates_url: messages_studio_project_conversation_path(@studio, @project, @conversation), send_url: message_studio_project_conversation_path(@studio, @project, @conversation), audience: "Everyone with active access to this project." %>
+  </div>
+</div>

@@ -1,0 +1,117 @@
+# Vendor-neutral self-hosting stack for Briofolk.
+#
+# Quickstart:
+#   cp .env.selfhost.example .env
+#   # Edit .env: set APP_HOST, SECRET_KEY_BASE, POSTGRES_PASSWORD (and optional RESEND_API_KEY / OPENAI_API_KEY)
+#   docker compose -f compose.selfhost.yaml up -d --build
+#
+# Already running Coolify, Nginx, Traefik, or Cloudflare Tunnel?
+# Set COMPOSE_PROFILES= (empty) in .env to disable the bundled Caddy proxy, then
+# run with a 5-line override file (e.g. compose.override.yaml):
+#   services:
+#     app:
+#       ports:
+#         - "127.0.0.1:3000:80"
+# Make sure your reverse proxy terminates HTTPS, forwards X-Forwarded-Proto: https,
+# and disables response buffering on /studios/*/assistant/runs for SSE streaming.
+
+name: briofolk-selfhost
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: briofolk
+      POSTGRES_USER: briofolk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U briofolk -d briofolk"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+  app: &app
+    build: .
+    image: briofolk-selfhost:latest
+    restart: unless-stopped
+    environment:
+      RAILS_ENV: production
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?Set SECRET_KEY_BASE in .env}
+      APP_HOST: ${APP_HOST:?Set APP_HOST in .env}
+      PGHOST: db
+      PGDATABASE: briofolk
+      PGUSER: briofolk
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      RAILS_MAX_THREADS: "8"
+      WEB_CONCURRENCY: "0"
+      MAIL_FROM: ${MAIL_FROM:-Briofolk <hello@localhost>}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      PM_AGENT_API_KEY: ${PM_AGENT_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      PM_AGENT_MODEL: ${PM_AGENT_MODEL:-gpt-4.1-mini}
+      PM_AGENT_TRANSCRIBE_MODEL: ${PM_AGENT_TRANSCRIBE_MODEL:-gpt-4o-mini-transcribe}
+      PM_AGENT_MONTHLY_TURN_LIMIT: ${PM_AGENT_MONTHLY_TURN_LIMIT:-300}
+      STUDIOOS_UPLOAD_LIMIT_BYTES: ${STUDIOOS_UPLOAD_LIMIT_BYTES:-524288000}
+      MAX_REQUEST_BODY: ${MAX_REQUEST_BODY:-1610612736}
+      HTTP_READ_TIMEOUT: ${HTTP_READ_TIMEOUT:-3600}
+      HTTP_WRITE_TIMEOUT: ${HTTP_WRITE_TIMEOUT:-3600}
+    volumes:
+      - uploads:/rails/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:80/up"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+    logging: *logging
+
+  notifications:
+    <<: *app
+    command: ["./bin/rails", "notifications:work"]
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "ruby", "-e", "exit(File.exist?('/rails/tmp/notification-worker.heartbeat') && Time.now - File.mtime('/rails/tmp/notification-worker.heartbeat') < 300 ? 0 : 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  proxy:
+    profiles: ["caddy"]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      APP_HOST: ${APP_HOST:?Set APP_HOST in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile.selfhost:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    logging: *logging
+
+volumes:
+  postgres_data:
+  uploads:
+  caddy_data:
+  caddy_config:

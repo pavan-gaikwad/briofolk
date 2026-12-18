@@ -1,0 +1,35 @@
+<%# @impl PROJECT_WORK.structure %>
+<% return_to = home ? "studio" : "tasks" %>
+<% base = home ? studio_path(@studio) : studio_tasks_path(@studio) %>
+<section class="studio-tasks <%= home ? 'card' : 'studio-tasks-page' %>" <%= 'data-controller="task-panel"'.html_safe unless home %> aria-label="<%= home ? 'Tasks across projects' : 'My tasks' %>">
+  <div class="task-card-header"><% if home %><h2>Tasks across projects</h2><% end %>
+  <nav class="task-filters" aria-label="Task filters">
+    <% labels = { "mine" => "Assigned to me", "assigned" => "Tasks I've assigned", "open" => "All open", "reviews" => "Waiting on review", "overdue" => "Overdue", "all" => "All tasks" }.merge(home ? {} : { "completed" => "Completed" }) %>
+    <% labels.each do |key, label| %><%= link_to safe_join([label, content_tag(:span, "(#{@task_groups.fetch(key).size})", class: "filter-count")], " "), "#{base}?#{ { tasks_view: key, project_filter: params[:project_filter] }.to_query }", class: "button secondary", aria: { current: @tasks_view == key ? "page" : nil } %><% end %>
+  </nav></div>
+  <% if @task_groups["mine"].empty? && @tasks_view == "open" %><p class="muted">No tasks assigned to you right now — showing open studio tasks</p><% end %>
+  <% unless home %>
+    <%= form_with url: base, method: :get, data: { controller: "live-filter", action: "change->live-filter#submit" } do |form| %>
+      <%= hidden_field_tag :tasks_view, @tasks_view %>
+      <%= form.label :project_filter, "Project" %><%= form.select :project_filter, @projects.order(:title).map { |project| [project.title, project.to_param] }, selected: params[:project_filter], include_blank: "All projects" %><%= form.submit "Filter", class: "sr-only" %>
+    <% end %>
+  <% end %>
+  <ul class="work-list studio-task-list">
+    <% @studio_tasks.each do |task| %>
+      <%= render "studio_tasks/row", task: task, return_to: return_to %>
+    <% end %>
+  </ul>
+  <% if @studio_tasks.empty? %><p class="muted"><%= @tasks_view == "assigned" ? "No tasks assigned by you right now — tag @name when adding a task to delegate it." : "No tasks in this view." %></p><% end %>
+  <% if @composer_project %>
+    <% if @task_error.present? %><p role="alert" class="upload-error"><%= @task_error %></p><% end %>
+    <% core_people = @projects.to_h { |project| [project.to_param, project.tasks.new.mentionable_people.to_a] } %>
+    <% composer_people = @studio.client_item_visibility_enabled? ? @projects.to_h { |project| [project.to_param, project.tasks.new(visible_to_clients: true).mentionable_people.to_a] } : core_people %>
+    <%= form_with url: studio_tasks_path(@studio), class: "editor-add-task grammar-composer", data: { controller: "task-grammar", task_grammar_projects_value: @recent_projects.map { |project| { id: project.to_param, title: project.title, people: composer_people.fetch(project.to_param).map(&:id), core: core_people.fetch(project.to_param).map(&:id) } }.to_json, task_grammar_today_value: @studio.today.iso8601, action: "submit->task-grammar#submit input->task-grammar#suggest keydown->task-grammar#key" } do |form| %>
+      <% if @studio.client_item_visibility_enabled? %><label class="client-visibility-choice"><%= check_box_tag "work_item[visible_to_clients]", "1", @task&.visible_to_clients?, id: nil %> Visible to client</label><% end %>
+      <%= hidden_field_tag :project_id, @selected_project&.to_param %><%= hidden_field_tag "work_item[target_on]" %><%= hidden_field_tag :return_to, return_to %>
+      
+      <%= render "shared/mention_field", form: form, record: @task || @composer_project.tasks.new, scope: "work_item", people: composer_people.values.flatten.uniq(&:id), core_people: core_people.values.flatten.uniq(&:id), field: :title, label: "Add task", task_grammar: true, grammar_project: @selected_project, control: :text_field, options: { id: "studio-new-task-title", aria: { label: "Add task" }, placeholder: "+ Add task… (#project, @person, !date)", required: true, maxlength: 140, autocomplete: "off", enterkeyhint: "done" } %>
+    <% end %>
+  <% end %>
+  <%= render "projects/task_panel" %>
+</section>

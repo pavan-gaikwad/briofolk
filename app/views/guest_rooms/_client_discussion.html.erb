@@ -1,0 +1,16 @@
+<ol class="comment-list">
+  <% comments.each do |reply| %>
+    <li id="comment-<%= reply.id %>"><div>
+      <div class="comment-meta"><strong><%= reply.author_name %></strong>
+        <% if reply.engagement_id %><span class="client-author-badge">Client</span><% end %>
+        <%= tag.time(time_ago_in_words(reply.created_at) + " ago", datetime: reply.created_at.iso8601) %>
+      </div>
+      <%= formatted_mention_body(reply) %>
+    </div></li>
+  <% end %>
+</ol>
+<%= form_with model: comment, url: url, class: "comment-composer" do |form| %>
+  <% if comment.errors.any? %><p role="alert"><%= comment.errors.full_messages.to_sentence %></p><% end %>
+  <%= render "shared/mention_field", form: form, options: { id: dom_id(comment.commentable, :reply) } %>
+  <%= form.submit "Post comment", class: "button primary" %>
+<% end %>

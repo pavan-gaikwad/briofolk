@@ -1,0 +1,19 @@
+# @impl STUDIO_FOUNDATION.startup
+name: studioos
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: studioos
+      POSTGRES_PASSWORD: studioos_local_only
+    ports:
+      - "127.0.0.1:${STUDIOOS_DB_PORT:-55432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studioos"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+volumes:
+  postgres_data:

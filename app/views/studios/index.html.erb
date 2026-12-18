@@ -1,0 +1,36 @@
+<% content_for :title, "Your studios" %>
+<section class="workspace studio-directory" aria-labelledby="studios-heading">
+  <header class="directory-heading">
+    <div>
+      <h1 id="studios-heading">Your studios</h1>
+      <p>Choose where you want to work.</p>
+    </div>
+    <%= link_to new_studio_path, class: "button primary" do %>
+      <span aria-hidden="true">+</span> Create studio
+    <% end %>
+  </header>
+  <% if @studios.empty? %>
+    <div class="directory-empty">
+      <h2>A space for your next project.</h2>
+      <p>Create a studio or accept an invitation to get started.</p>
+    </div>
+  <% end %>
+  <div class="card-grid directory-grid">
+    <% @studios.each do |studio| %>
+      <article class="card studio-card">
+        <%= link_to studio, class: "card-link", aria: { label: studio.name } do %>
+          <span class="studio-monogram" aria-hidden="true"><%= studio.name.first.upcase %></span>
+          <h2 class="card-title"><%= studio.name %></h2>
+          <span class="card-action">Open studio <span aria-hidden="true">→</span></span>
+        <% end %>
+        <div class="studio-card-footer">
+          <% if @studios.many? %>
+            <%= render "default_toggle", studio: studio %>
+          <% else %>
+            <small class="muted">Opens automatically on sign-in</small>
+          <% end %>
+        </div>
+      </article>
+    <% end %>
+  </div>
+</section>

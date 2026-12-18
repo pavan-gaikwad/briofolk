@@ -1,0 +1,2 @@
+<% content_for :title, "Studio settings" %>
+<section class="form-page auth-card"><p class="section-label">Studio settings</p><h1><%= @studio.name %></h1><% if studio_owner? %><%= render "studios/form" %><% else %><p class="muted">The studio owner manages shared settings.</p><% end %><%= render "studios/identities" %><%= render "memberships/team" %></section>

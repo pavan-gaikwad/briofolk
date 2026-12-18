@@ -1,0 +1,44 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<%# @impl PROJECT_WORK.templates %>
+<%# @impl PROJECT_WORK.mission %>
+<%= render "shared/errors", records: @project %>
+<% show_errors = @project.errors.any? %>
+<%= form_with model: [@studio, @project], class: "project-creation-form" do |form| %>
+  <%= hidden_field_tag :template_id, @template.id %>
+  <div class="creation-essentials">
+    <div class="field"><%= render "shared/mention_field", form: form, field: :title, label: "Project name", label_class: nil, control: :text_field, options: { required: true, maxlength: 140, autofocus: true, placeholder: "Give your project a name" } %></div>
+  <%= render "projects/icon_picker", form: form %>
+    <div class="field"><%= form.label :client_id, "Client" %><%= form.collection_select :client_id, @studio.clients.active.order(:name), :id, :name, { include_blank: "No client" } %><small>Optional. Contacts are not invited.</small></div>
+  <div class="field"><%= form.label :budget_amount, "Overall budget (#{@studio.currency})" %><%= form.number_field :budget_amount, min: 0, max: "9999999999.99", step: "0.01", placeholder: "Optional" %><small>Your spending limit for this project, separate from planned expenses.</small></div>
+    <div class="field"><%= render "shared/mention_field", form: form, field: :mission, label: "Mission", label_class: nil, options: { rows: 2, maxlength: 4000 } %></div>
+    <div class="field"><div class="check-row"><%= check_box_tag "project[private]", "true", @project.private?, id: "project_private", data: { creator: Current.user.id, parent_members: @studio.projects.visible_to(Current.user).where(visibility: "private").to_h { |parent| [parent.id, parent.project_memberships.pluck(:user_id).map(&:to_s)] }.to_json } %><%= label_tag "project_private", class: "private-choice" do %><%= icon("lock") %><span>Private project</span><% end %></div><small id="private-help">Everyone in the studio can open a project. Choose private to limit it to you and the members you invite.</small></div>
+    <fieldset class="member-invite"><legend>Invite members</legend><div class="profile-choices"><% @studio.memberships.where.not(user_id: Current.user.id).includes(:user).order(:id).each do |membership| %><%= label_tag "member_#{membership.user_id}", class: "profile-choice" do %><%= check_box_tag "project[member_ids][]", membership.user_id, Array(@project.invited_member_ids).map(&:to_s).include?(membership.user_id.to_s), id: "member_#{membership.user_id}" %><span class="avatar" aria-hidden="true"><%= membership.name.split.filter_map(&:first).first(2).join.upcase %></span><span><%= membership.name %></span><% end %><% end %></div><% if @studio.memberships.where.not(user_id: Current.user.id).none? %><p class="muted">You are included. Invite studio members here after they join.</p><% end %></fieldset>
+  </div>
+  <div class="creation-options">
+    <details class="creation-option" <%= 'open' if show_errors || @project.target_on.present? || @project.done_when.any? %>>
+      <summary><span>Goals & dates</span><small>Define done. Set a target.</small></summary>
+      <div class="option-fields">
+        <div class="field"><%= render "shared/mention_field", form: form, field: :done_when_text, label: "Done when", label_class: nil, control: :text_area, options: { rows: 3, aria: { describedby: "criteria-help" }, placeholder: "Final version approved" } %><small id="criteria-help">One outcome per line. Up to 20.</small></div>
+        <div class="field"><%= form.label :target_on, "Target date" %><%= form.date_field :target_on %></div>
+      </div>
+    </details>
+    <details class="creation-option" <%= 'open' if show_errors %>>
+      <summary><span>Structure</span><small>Defaults: <%= @phase_names.to_s.lines.reject { |line| line.strip.empty? }.size %> phases</small></summary>
+      <div class="option-fields">
+        <div class="field"><%= label_tag :phase_names, "Phases" %><%= mention_input(@phase_input, :title, name: "phase_names", label: "Phases", references: "phase_mentions", id: "phase_names", rows: 4) %><small id="phases-help">One phase per line, in order.</small></div>
+        <% %w[milestones deliverables].each do |kind| %><% titles = @template.structure.fetch(kind, []) %><% if titles.any? %><div class="included-work"><h3><%= kind.humanize %></h3><ul><% titles.each do |title| %><li><%= title %></li><% end %></ul></div><% end %><% end %>
+      </div>
+    </details>
+    <details class="creation-option" <%= 'open' if show_errors || @project.parent_id.present? || @project.tags.any? %>>
+      <summary><span>Project setup</span><small>Parent & tags</small></summary>
+      <div class="option-fields">
+        <div class="field"><%= form.label :parent_id, "Parent project" %><%= form.collection_select :parent_id, @studio.projects.visible_to(Current.user).order(:title), :id, :title, include_blank: "Standalone project" %></div>
+        <div class="field"><%= form.label :tags_text, "Tags" %><%= form.text_field :tags_text, placeholder: "Music, client work" %><small>Comma-separated, up to 10.</small></div>
+        <div class="field"><div class="check-row"><%= form.check_box :release_managed_by_parent %><%= form.label :release_managed_by_parent, "Parent manages release" %></div><small>Requires a parent. Skips this template's release phases.</small></div>
+      </div>
+    </details>
+  </div>
+  <%= render "subprojects" %>
+  <div class="creation-submit"><%= form.button "Create project", class: "button primary", data: { turbo_submits_with: "Creating…" } %><%= link_to "Cancel", studio_path(@studio) %></div>
+  <p class="creation-reassurance">You can shape the rest as you go.</p>
+<% end %>

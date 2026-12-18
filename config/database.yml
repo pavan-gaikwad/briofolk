@@ -1,0 +1,22 @@
+# @impl STUDIO_FOUNDATION.startup
+# Explicit local URLs prevent an unrelated DATABASE_URL from redirecting tests.
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS", 5) %>
+
+development:
+  <<: *default
+  url: postgresql://studioos:studioos_local_only@127.0.0.1:<%= ENV.fetch("STUDIOOS_DB_PORT", 55432) %>/studioos_development
+
+test:
+  <<: *default
+  url: postgresql://studioos:studioos_local_only@127.0.0.1:<%= ENV.fetch("STUDIOOS_DB_PORT", 55432) %>/studioos_test
+
+production:
+  <<: *default
+  url: <%= ENV["DATABASE_URL"] %>
+  host: <%= ENV["PGHOST"] %>
+  database: <%= ENV["PGDATABASE"] %>
+  username: <%= ENV["PGUSER"] %>
+  password: <%= ENV["PGPASSWORD"] %>

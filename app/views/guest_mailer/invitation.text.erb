@@ -1,0 +1,15 @@
+Hi <%= @engagement.person.name %>,
+
+<%= @engagement.project.studio.name %> has invited you to <%= @engagement.project.title %><%= " for #{@engagement.project.client.name}" if @engagement.project.client %>.
+Your part: <%= @engagement.role %> · <%= @engagement.kind_description %>.
+
+Bring your talent to the team. Your private Briofolk space has your brief, shared files and a direct conversation with the studio. You can <%= @engagement.kind == "client" ? "review work and leave feedback" : "share your work and get feedback" %> there too.
+
+Enter your room — no password to create:
+<%= guest_invitation_url(token: @token) %>
+
+This link is just for you. Use it once before <%= @engagement.invite_expires_at.to_fs(:long) %> UTC, then bookmark the room to return on the same browser.
+Your access lasts until <%= @engagement.access_until.to_fs(:long) %> UTC unless the studio closes it sooner. Need a fresh link? Ask <%= @engagement.project.studio.name %> to resend your invitation.
+
+Bring your people. Make something good.
+Briofolk — private project rooms for lean studios (<%= root_url(ref: "guest_invite") %>)

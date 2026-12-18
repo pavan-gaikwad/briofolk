@@ -1,0 +1,55 @@
+<%# @impl GUEST_COLLABORATION.conversations %>
+<% content_for :title, "Messages · #{@studio.name}" %>
+<% content_for :toolbar_context do %>
+  <div class="page-heading toolbar-heading">
+    <h1>Messages</h1>
+  </div>
+<% end %>
+<div class="workspace studio-messages-page">
+  <nav class="task-filters" aria-label="Message views">
+    <%= link_to "All threads", studio_messages_path(@studio, filter: "all"), class: "button secondary", aria: { current: (@filter == "all" ? "page" : nil) } %>
+    <%= link_to safe_join(["@Mentions", (@mention_count.positive? ? content_tag(:span, "(#{@mention_count})", class: "filter-count") : nil)].compact, " "), studio_messages_path(@studio, filter: "mentions"), class: "button secondary", aria: { current: (@filter == "mentions" ? "page" : nil) } %>
+    <%= link_to "Project chats", studio_messages_path(@studio, filter: "chats"), class: "button secondary", aria: { current: (@filter == "chats" ? "page" : nil) } %>
+  </nav>
+
+  <% if @threads.empty? %>
+    <p class="empty-copy">
+      <%= case @filter
+          when "mentions" then "No @mentions right now — messages and comments that tag you appear here."
+          when "chats" then "No project chats yet — create a project to start talking with your team."
+          else "No active threads yet — start a project chat or leave a comment on any task."
+          end %>
+    </p>
+  <% else %>
+    <ul class="studio-thread-list">
+      <% @threads.each do |thread| %>
+        <li class="studio-thread-item <%= 'is-unread' if thread.unread %>">
+          <% body = capture do %>
+            <span class="studio-thread-avatar" aria-hidden="true">
+              <%= thread.kind == "chat" ? icon("messages") : (thread.kind == "mention" ? "@" : icon("message-circle")) %>
+            </span>
+            <span class="studio-thread-main">
+              <span class="studio-thread-top">
+                <% if thread.unread %><span class="popover-unread-dot" aria-hidden="true"></span><% end %>
+                <strong class="studio-thread-title"><%= thread.title %></strong>
+                <time datetime="<%= thread.at.iso8601 %>"><%= short_time_ago(thread.at) %></time>
+              </span>
+              <span class="studio-thread-snippet">
+                <% if thread.author.present? %><span class="studio-thread-author"><%= thread.author %>:</span><% if thread.client_author %><span class="client-author-badge">Client</span><% end %> <% end %><%= truncate(thread.excerpt, length: 120) %>
+              </span>
+              <span class="studio-thread-meta">
+                <span class="task-tag-pill"><%= thread.project.title %></span>
+                <span class="studio-thread-badge"><%= thread.badge %></span>
+              </span>
+            </span>
+          <% end %>
+          <% if thread.notification && thread.unread %>
+            <%= button_to studio_notification_path(@studio, thread.notification), method: :patch, class: "studio-thread-link", form: { data: { turbo: false } } do %><%= body %><% end %>
+          <% else %>
+            <%= link_to thread.path, class: "studio-thread-link" do %><%= body %><% end %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>

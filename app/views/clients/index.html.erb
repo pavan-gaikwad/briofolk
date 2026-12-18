@@ -1,0 +1,11 @@
+<% content_for :title, "Clients" %>
+<div class="workspace">
+  <div class="page-heading"><h1>Clients</h1><%= link_to "Add client", new_studio_client_path(@studio), class: "button primary" %></div>
+  <nav class="tabs" aria-label="Client filters"><%= link_to "Active", studio_clients_path(@studio), aria: { current: (@archived ? nil : "page") } %><%= link_to "Archived", studio_clients_path(@studio, filter: "archived"), aria: { current: (@archived ? "page" : nil) } %></nav>
+  <%= form_with url: studio_clients_path(@studio), method: :get, class: "stack-form" do %><%= hidden_field_tag :filter, "archived" if @archived %><div class="field"><%= label_tag :q, "Search clients" %><%= search_field_tag :q, @query, maxlength: 200 %></div><div><%= submit_tag "Search", class: "button" %></div><% end %>
+  <% if @clients.any? %>
+    <ul class="work-list clients-list"><% @clients.each do |client| %><li><div><%= link_to client.name, [@studio, client] %><% if client.notes.present? %><small><%= truncate(client.notes, length: 120) %></small><% end %></div><% if client.archived? %><span class="status">Archived</span><% end %></li><% end %></ul>
+  <% else %>
+    <div class="project-empty"><h2><%= @archived ? "No archived clients." : "Clients are optional." %></h2><p class="muted"><%= @archived ? "Archived clients will stay available here." : "If you make work for an audience, you can skip this. Add a client when you work for a brand, label, or commissioner." %></p></div>
+  <% end %>
+</div>

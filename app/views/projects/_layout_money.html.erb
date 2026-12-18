@@ -1,0 +1,8 @@
+<section data-layout-card="<%= card['key'] %>" data-layout-span="<%= card['span'] %>" data-action="dragover->project-layout#allowDrop drop->project-layout#canvasDrop" class="card overview-money">
+<%= render "layout_handle", card: card %>
+  <% totals = MoneyOverview.new(MoneyEntry.for_projects([@project.id]), project_ids: [@project.id]).totals %>
+  <div class="overview-card-body"><h2>Money</h2><dl>
+    <% if @project.budget_amount %><dt>Overall budget</dt><dd><%= money_amount(@project.budget_amount) %></dd><% end %>
+    <% { committed: "Committed costs", received: "Received income", outstanding: "Outstanding", recover: "Cost to recover" }.each do |key, label| %><dt><%= label %></dt><dd><%= money_amount(totals[key]) %></dd><% end %>
+  </dl><%= link_to "Open money →", studio_project_money_entries_path(@studio, @project) %></div>
+</section>

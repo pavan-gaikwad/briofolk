@@ -1,0 +1,25 @@
+<%# @impl PUBLIC_MARKETING.previews %>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <% invitation = controller_path == "guest_invitations" %>
+    <title><%= invitation ? MarketingHelper::GUEST_INVITATION_TITLE : "Private guest room · Briofolk" %></title>
+    <meta name="robots" content="noindex, nofollow">
+    <% if invitation %>
+      <%= render "shared/social_meta", title: MarketingHelper::GUEST_INVITATION_TITLE, description: MarketingHelper::GUEST_INVITATION_DESCRIPTION,
+        image_path: "/og-guest-card.png", image_alt: "Briofolk. Private project invitation." %>
+    <% end %>
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f6f3">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#181817">
+    <meta name="turbo-cache-control" content="no-cache">
+    <meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="no-referrer">
+    <%= favicon_link_tag "/briofolk-mark.svg", type: "image/svg+xml" %>
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+  <body><a href="#main" class="skip-link">Skip to content</a><header class="topbar"><span class="wordmark"><%= image_tag "/briofolk-mark.svg", class: "brand-mark", alt: "", width: 32, height: 32 %>briofolk</span><% if @guest_authorized %><nav aria-label="Guest account"><%= link_to "Room", guest_room_path %> <%= mentions_link(mentions_guest_room_path, Notification.for_guest(@engagement).mentions.unread.count) %><%= notifications_link(notifications_guest_room_path, Notification.for_guest(@engagement).fyi.unread.count) %><%= button_to "Leave room", guest_room_path, method: :delete, class: "text-button" %></nav><% else %><span class="muted">An invitation to the work</span><% end %></header><%= render "shared/toast_region" %><main id="main" tabindex="-1"><%= yield %></main><footer class="site-footer">Your contribution makes a difference. <%= link_to "Email a room link", new_guest_return_path %> · <%= link_to "Hosted on Briofolk", root_path(ref: "guest_room") %></footer></body></html>

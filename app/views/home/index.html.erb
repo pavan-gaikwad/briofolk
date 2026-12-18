@@ -1,0 +1,12 @@
+<%# @impl PUBLIC_MARKETING.landing %>
+<% scene = @landing_scene || pick_landing_scene %>
+<% content_for :title, "Source-available project management for agencies" %>
+<% content_for :description, "Source-available (FSL-1.1) Rails 8 project management for freelancer-heavy agencies. Unlimited freelancers and clients at $0 per guest, hidden studio margins, one-click approvals, and a built-in AI Project Manager Agent." %>
+<div class="landing" data-scene="<%= scene.fetch(:key) %>">
+  <picture class="landing-backdrop" aria-hidden="true">
+    <source media="(max-width: 767px)" srcset="<%= image_path(scene.fetch(:portrait)) %>" width="768" height="1376">
+    <%= image_tag scene.fetch(:landscape), alt: "", width: 1376, height: 768, fetchpriority: "high", decoding: "async" %>
+  </picture>
+
+  <%= render params[:view] == "letter" ? "manifesto_letter" : "project_card" %>
+</div>

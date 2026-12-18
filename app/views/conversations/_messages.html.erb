@@ -1,0 +1,4 @@
+<div class="chat-log" data-chat-target="feed" role="log" aria-label="Messages" aria-live="polite" aria-relevant="additions">
+  <%= render partial: "conversations/message", collection: conversation.messages.includes(:user, :artifacts, engagement: :person).order(:id) %>
+  <p class="chat-empty" data-chat-target="empty" <%= 'hidden' if conversation.messages.any? %>>Say hello. Ask a question. This is your place to talk through the work.</p>
+</div>

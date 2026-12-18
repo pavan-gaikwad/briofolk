@@ -1,0 +1,74 @@
+<%# @impl STUDIO_FOUNDATION.shell %>
+<%# @impl PUBLIC_MARKETING.previews %>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <% page_title = content_for?(:title) ? "#{yield(:title)} · Briofolk" : "Briofolk" %>
+    <title><%= page_title %></title>
+    <% marketing_page = public_marketing_page? %>
+    <% landing_page = controller_path == "home" && action_name == "index" && !authenticated? %>
+    <% if marketing_page %>
+      <% canonical_url = action_name == "index" ? root_url : pricing_url %>
+      <% description = yield(:description).to_s %>
+      <meta name="robots" content="index, follow">
+      <%= render "shared/social_meta", title: page_title, description: description, canonical_url: canonical_url,
+        image_path: "/og-card.png", image_alt: "Briofolk. Source-available project management for agencies with unlimited freelancers and clients, hidden margins, and a built-in AI Project Manager Agent." %>
+      <%= marketing_structured_data(canonical_url, title: page_title, description: description) %>
+    <% else %>
+      <meta name="robots" content="noindex, nofollow">
+      <% if content_for?(:description) %><meta name="description" content="<%= yield(:description) %>"><% end %>
+    <% end %>
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <% landing_scene = @landing_scene if landing_page %>
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="<%= landing_scene ? landing_scene.fetch(:theme_light) : "#f7f6f3" %>">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="<%= landing_scene ? landing_scene.fetch(:theme_dark) : "#181817" %>">
+    <meta name="turbo-cache-control" content="no-cache"><meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="same-origin">
+    <%= favicon_link_tag "/briofolk-mark.svg", type: "image/svg+xml" %><%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+  <body data-controller="task-comments" <% if marketing_page && !authenticated? %>data-turbo="false"<% end %> <% if landing_scene %>data-scene="<%= landing_scene.fetch(:key) %>"<% end %> class="<%= [("has-sidebar" if authenticated?), ("landing-scene" if landing_page)].compact.join(" ") %>">
+    <a href="#main" class="skip-link">Skip to content</a>
+    <% studio_navigation = authenticated? && @studio&.persisted? && Current.user.studios.exists?(@studio.id) %>
+    <% assistant_available = studio_navigation && @studio.pm_assistant_available? %>
+    <%= render "shared/sidebar", studio_navigation: studio_navigation if authenticated? %>
+    <% if authenticated? %>
+      <header class="workspace-toolbar" aria-label="Updates">
+        <% if studio_navigation %><div class="toolbar-context"><%= yield :toolbar_context if content_for?(:toolbar_context) %></div><%= render "shared/studio_search" %><div class="toolbar-updates"><%= render "shared/assistant_trigger", mobile: false if assistant_available %><%= mentions_link(mentions_studio_notifications_path(@studio), Notification.for_member(@studio, Current.user).mentions.unread.count) %><%= notifications_link(studio_notifications_path(@studio), Notification.for_member(@studio, Current.user).fyi.unread.count) %></div><button type="button" class="icon-button mobile-quick-trigger" popovertarget="mobile-quick-add" title="Quick actions" aria-label="Quick actions"><%= icon("plus") %></button><% end %>
+      </header>
+    <% elsif !landing_page %>
+      <header class="topbar public-topbar" data-turbo="false">
+        <%= link_to root_path, class: "wordmark" do %><%= image_tag "/briofolk-mark.svg", class: "brand-mark", alt: "", width: 32, height: 32 %>briofolk<% end %>
+        <nav aria-label="Public navigation">
+          <%= link_to "Hosting", pricing_path, class: "text-link", aria: { current: ("page" if current_page?(pricing_path)) } %>
+          <%= link_to "Get in touch", briofolk_contact_mailto, class: "text-link" %>
+          <%= link_to "Sign in", new_session_path, class: "text-link public-signin", aria: { current: ("page" if current_page?(new_session_path)) } %>
+          <%= link_to "Create your studio", new_registration_path, class: "button public-signup" %>
+        </nav>
+      </header>
+    <% end %>
+    <%= render "shared/toast_region" %>
+    <main id="main" tabindex="-1"><%= yield %></main>
+    <div id="task-comments-popover" popover="auto" role="region" aria-label="Task comments" class="task-comments-popover" data-task-comments-target="popover" data-action="toggle->task-comments#toggled submit->task-comments#post keydown->task-comments#shortcut"><div data-task-comments-target="content"></div></div>
+    <% if studio_navigation %>
+      <%= render "shared/mobile_quick_add", assistant_available: assistant_available %>
+      <%= render "shared/assistant_drawer" if assistant_available %>
+      <%= render "shared/mobile_tabbar" %>
+    <% end %>
+    <% unless landing_page %>
+      <footer class="site-footer">
+        <span>Bring your people. Make something good.</span>
+        <% unless authenticated? %>
+          <span class="site-footer-links">
+            <%= link_to "GitHub", briofolk_github_url, target: "_blank", rel: "noopener noreferrer" %>
+            ·
+            <%= link_to "Get in touch", briofolk_contact_mailto %>
+          </span>
+        <% end %>
+      </footer>
+    <% end %>
+  </body>
+</html>

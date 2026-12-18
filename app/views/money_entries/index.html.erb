@@ -1,0 +1,70 @@
+<% content_for :title, "#{@project.title} · Money" %>
+<% filtered = %i[direction state phase_id person_id engagement_id].any? { |key| params[key].present? } %>
+<div class="workspace project-surface money-workspace">
+  <%= render "projects/header" %>
+  <div class="section-heading money-heading">
+    <div><h2>Money</h2><p class="muted">Budget, costs and income in <%= @studio.currency %>.</p></div>
+    <%= link_to icon_label("plus", "Add money record"), new_studio_project_money_entry_path(@studio, @project), class: "button primary" %>
+  </div>
+  <nav class="scope-switch" aria-label="Money scope">
+    <%= link_to "This project only", studio_project_money_entries_path(@studio, @project), aria: { current: @scope == "direct" ? "page" : nil } %>
+    <%= link_to "Including contained projects", studio_project_money_entries_path(@studio, @project, scope: "contained"), aria: { current: @scope == "contained" ? "page" : nil } %>
+  </nav>
+  <div class="money-summary" role="region" aria-label="Unfiltered scope totals">
+    <section class="card project-budget-card" aria-labelledby="budget-heading">
+      <div class="money-card-heading"><h2 id="budget-heading">Overall budget</h2><%= link_to "Edit budget", edit_studio_project_path(@studio, @project) %></div>
+      <p class="money-key-amount"><%= @project.budget_amount.nil? ? "Not set" : money_amount(@project.budget_amount) %></p>
+      <p class="money-caption">This project's spending limit</p>
+      <% unless @project.budget_amount.nil? %>
+        <% available = @project.budget_amount - @direct_totals[:committed] %>
+        <dl class="money-card-breakdown"><div><dt><%= available.negative? ? "Over budget" : "Available to commit" %></dt><dd class="<%= "overdue" if available.negative? %>"><%= money_amount(available.abs) %></dd></div></dl>
+      <% end %>
+      <p class="money-caption">Agreed costs include payments. Estimates do not reduce your budget.</p>
+    </section>
+    <%= render "totals" %>
+  </div>
+  <% if @unallocated_count.positive? %>
+    <p class="scope-explanation"><%= pluralize(@unallocated_count, "shared agreement") %> awaiting allocation. Excluded from project totals; available in Studio agreements.</p>
+  <% end %>
+  <% if @scope == "contained" %>
+    <p class="scope-explanation">Committed costs: <strong><%= money_amount(@direct_totals[:committed]) %></strong> in this project + <strong><%= money_amount(@totals[:committed] - @direct_totals[:committed]) %></strong> in contained projects.</p>
+  <% end %>
+  <section class="card money-records" aria-labelledby="records-heading">
+    <div class="money-records-heading"><h2 id="records-heading">Money records <span class="muted"><%= @entries.size %></span></h2><span class="money-caption">Amounts in <%= @studio.currency %></span></div>
+    <details class="money-filter-disclosure" <%= "open" if filtered %>>
+      <summary>Filters<%= " applied" if filtered %></summary>
+      <%= form_with url: studio_project_money_entries_path(@studio, @project), method: :get, class: "money-filters" do %><%= hidden_field_tag :scope, @scope %><div class="field"><%= label_tag :direction, "Type" %><%= select_tag :direction, options_for_select([["All types", ""], ["Cost", "cost"], ["Income", "income"]], params[:direction]) %></div><div class="field"><%= label_tag :state, "State" %><%= select_tag :state, options_for_select([["All states", ""], ["Unpriced", "unpriced"], ["Planned", "planned"], ["Committed / expected", "committed"], ["Partially settled", "partial"], ["Settled", "settled"], ["Due", "due"]], params[:state]) %></div><div class="field"><%= label_tag :phase_id, "Phase" %><%= select_tag :phase_id, options_from_collection_for_select(@phases, :id, :title, params[:phase_id]), include_blank: "All phases" %></div><div class="field"><%= label_tag :person_id, "Person" %><%= select_tag :person_id, options_from_collection_for_select(@people, :id, :name, params[:person_id]), include_blank: "All people" %></div><div class="field"><%= label_tag :engagement_id, "Engagement" %><%= select_tag :engagement_id, options_from_collection_for_select(@engagements, :id, :role, params[:engagement_id]), include_blank: "All engagements" %></div><%= submit_tag "Filter records", class: "button secondary" %><% end %>
+      <% if filtered %><%= link_to "Clear filters", studio_project_money_entries_path(@studio, @project, scope: @scope), class: "money-clear-filters" %><% end %>
+      <p class="money-caption">Filters apply to records. Summary cards show the full selected scope.</p>
+    </details>
+    <% if @entries.empty? %>
+      <div class="money-empty"><%= icon("wallet") %><h3><%= filtered ? "No matching records" : "No money records yet" %></h3><p class="muted"><%= filtered ? "Try another filter or clear your selection." : "Add a cost or expected income to start tracking this project." %></p></div>
+    <% else %>
+      <div class="money-table-scroll" role="region" aria-label="Money records table" tabindex="0">
+        <table class="money-table">
+          <caption class="sr-only">Money records in <%= @studio.currency %> for the selected project scope</caption>
+          <thead><tr><th scope="col">Record</th><th scope="col">Status</th><th scope="col">Due date</th><th scope="col" class="money-number">Agreed</th><th scope="col" class="money-number">Paid / received</th><th scope="col" class="money-number">Remaining</th></tr></thead>
+          <tbody>
+            <% @entries.each do |entry| %>
+              <% amounts = entry.scoped_amounts(@money_project_ids) %>
+              <tr>
+                <th scope="row">
+                  <%= link_to money_title(entry), studio_project_money_entry_path(@studio, entry.project, entry) %>
+                  <small><%= entry.direction.humanize %><%= " · #{entry.person.name}" if entry.person %></small>
+                  <% if @scope == "contained" %><small><%= entry.project.title %></small><% end %>
+                  <% if entry.phase %><small><%= entry.phase.title %></small><% end %>
+                  <% if entry.engagement %><small><%= entry.engagement.allocation_mode == "unallocated" ? "Unallocated · excluded from totals" : "Allocated to this scope" %></small><% end %>
+                </th>
+                <td><span class="money-status <%= "is-settled" if entry.state == "settled" %>"><%= entry.state.humanize %></span></td>
+                <td class="money-date <%= "overdue" if entry.due? %>"><% if entry.due_on %><time datetime="<%= entry.due_on.iso8601 %>"><%= entry.due_on.strftime("%d %b %Y") %></time><% if entry.due? %><small class="overdue">Due</small><% end %><% else %><span class="muted">No date</span><% end %></td>
+                <% [:committed, :paid, :outstanding].each do |key| %>
+                  <td class="money-number money-row-values"><%= amounts[key].nil? ? "Not set" : number_with_precision(amounts[key], precision: 2, delimiter: ",") %></td>
+                <% end %>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  </section>
+</div>

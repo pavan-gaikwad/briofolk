@@ -1,0 +1,33 @@
+<%# @impl PROJECT_WORK.structure %>
+<div class="popover-comments-shell" data-comment-summary data-total="<%= @total_comments %>">
+  <% if @total_comments > 5 %>
+    <div class="popover-comments-more">
+      <%= link_to "All (#{@total_comments}) →", studio_project_task_path(@studio, @project, @task, anchor: "task-comments-heading"), data: { action: "task-comments#close" } %>
+    </div>
+  <% end %>
+  <% if @recent_comments.any? %>
+    <div class="popover-comment-list" role="log" aria-label="Recent comments">
+      <% @recent_comments.each do |comment| %>
+        <% unread = comment.user_id != Current.user.id && (@previous_read_at.nil? || comment.created_at > @previous_read_at) %>
+        <% author_name = comment.author_name %>
+        <article class="popover-comment <%= 'is-new' if unread %>" id="popover-comment-<%= comment.id %>">
+          <span class="popover-comment-avatar" aria-hidden="true"><%= author_name.split.map(&:first).first(2).join %></span>
+          <div class="popover-comment-main">
+            <div class="popover-comment-meta">
+              <strong><%= author_name %></strong><% if comment.engagement_id %><span class="client-author-badge">Client</span><% end %>
+              <time datetime="<%= comment.created_at.iso8601 %>" title="<%= comment.created_at.to_fs(:long) %>"><%= short_time_ago(comment.created_at) %></time>
+              <% if unread %><span class="popover-unread-dot" aria-hidden="true"></span><span class="sr-only">Unread</span><% end %>
+            </div>
+            <div class="comment-body"><%= formatted_mention_body(comment) %></div>
+          </div>
+        </article>
+      <% end %>
+    </div>
+  <% end %>
+  <% if @comment.errors.any? %><p class="popover-comment-error" role="alert"><%= @comment.errors.full_messages.to_sentence %></p><% end %>
+  <%= render "shared/client_visibility_banner", item: @task if @task.visible_to_clients? %>
+  <%= form_with model: @comment, url: comment_studio_project_task_path(@studio, @project, @task, popover: 1), data: { turbo: false }, class: "popover-comment-composer" do |form| %>
+    <%= render "shared/mention_field", form: form, record: @comment, scope: "comment", label: "Your comment", options: { rows: 1, id: "popover-comment-body-#{@task.id}", placeholder: @recent_comments.any? ? "Reply…" : "Add a comment…", data: { action: "input->task-comments#autogrow" } } %>
+    <button type="submit" class="popover-comment-submit" aria-label="Post comment"><span class="popover-submit-disc"><%= icon("arrow-up") %></span></button>
+  <% end %>
+</div>

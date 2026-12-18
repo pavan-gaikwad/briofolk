@@ -1,0 +1,16 @@
+<% content_for :title, @post.title %>
+<article class="workspace guest-workspace">
+  <%= link_to "← Message board", guest_room_path(anchor: "guest-board") %>
+  <header class="guest-welcome">
+    <span class="task-tag-pill"><%= @post.category_label %></span>
+    <% if @post.pinned? %><span class="task-tag-pill">Pinned</span><% end %>
+    <p class="section-label"><%= @post.project.title %></p>
+    <h1><%= @post.title %></h1>
+    <p><%= @post.user.name_in(@engagement.studio) %> · <%= tag.time(l(@post.created_at, format: :long), datetime: @post.created_at.iso8601) %></p>
+  </header>
+  <%= formatted_mention_body(@post) %>
+  <% if @artifacts.any? %><section class="work-section"><h2>Attachments</h2><%= render "shared/artifacts", artifacts: @artifacts %></section><% end %>
+  <section class="work-section"><h2>Comments</h2>
+    <%= render "client_discussion", comments: @comments, comment: @comment, url: board_post_comments_guest_room_path(post_id: @post.to_param) %>
+  </section>
+</article>

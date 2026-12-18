@@ -1,0 +1,11 @@
+    <% engagements = Engagement.for_projects([@project.id]).includes(:person).order(:id) %>
+    <section data-layout-card="<%= card['key'] %>" data-layout-span="<%= card['span'] %>" data-action="dragover->project-layout#allowDrop drop->project-layout#canvasDrop" class="card overview-people" aria-labelledby="people-title">
+<%= render "layout_handle", card: card %>
+      <%= link_to studio_project_engagements_path(@studio, @project), class: "card-link", aria: { label: "Open project people" } do %>
+        <h2 id="people-title" class="icon-heading"><%= icon("users") %>People</h2>
+        <p class="card-meta"><%= pluralize(engagements.count, "engagement") %> · <%= @project.private? ? "Only invited members can open this project" : "Your core team has access" %></p>
+        <ul class="project-card-preview"><% engagements.limit(3).each do |engagement| %><li><strong><%= engagement.person.studio_name %></strong><span><%= engagement.role %></span></li><% end %></ul>
+        <% if engagements.empty? %><p class="muted">Bring a collaborator or reviewer into the work.</p><% end %>
+        <span class="card-action">View people <span aria-hidden="true">→</span></span>
+      <% end %>
+    </section>

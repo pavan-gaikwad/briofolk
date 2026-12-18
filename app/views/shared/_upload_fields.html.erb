@@ -1,0 +1,8 @@
+<div data-controller="file-composer" data-max-attachments="<%= Artifact::MAX_ATTACHMENTS %>" data-max-bytes="<%= Artifact::MAX_BYTES %>">
+  <div class="field"><label>Files<%= file_field_tag "files[]", multiple: true, accept: Artifact::ACCEPT, data: { file_composer_target: "input", action: "change->file-composer#list" } %></label>
+    <small data-file-composer-target="prompt">Up to <%= Artifact::MAX_ATTACHMENTS %> files or links; <%= number_to_human_size(Artifact::MAX_BYTES) %> per file. Images, design sources, lossless audio, documents, video or ZIP.</small>
+  </div>
+  <ul class="file-drop-list" data-file-composer-target="list" hidden></ul>
+  <div class="field"><label>HTTPS links<%= text_area_tag :links, nil, rows: 2, placeholder: "One https:// link per line" %></label></div>
+  <%= render "shared/upload_progress" %>
+</div>

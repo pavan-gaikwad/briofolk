@@ -1,0 +1,13 @@
+<section class="work-section"><h2>Studio identities</h2><p class="muted">One login, a separate identity here. Only verified addresses are used.</p>
+<% membership = @studio.memberships.find_by!(user: Current.user) %>
+<% { "personal" => membership, "studio" => @studio }.each do |kind, owner| %>
+  <% next if kind == "studio" && !studio_owner? %>
+  <% identity = owner.email_identity %>
+  <%= form_with url: studio_identity_path(@studio, kind: kind), method: :patch, scope: :identity, class: "stack-form" do |form| %>
+    <h3><%= kind == "personal" ? "Your profile in this studio" : "Studio reply address" %></h3>
+    <% if kind == "personal" %><div class="field"><%= form.label :display_name, "Your name here", for: "identity_name" %><%= form.text_field :display_name, value: membership.display_name, placeholder: Current.user.name, maxlength: 100, id: "identity_name" %></div><% end %>
+    <div class="field"><%= form.label :address, kind == "personal" ? "Your studio email" : "Shared studio email", for: "#{kind}_address" %><%= form.email_field :address, value: identity&.address, maxlength: 254, id: "#{kind}_address" %><small><%= kind == "personal" ? "Your work contact for this studio. Blank uses your account email." : "Replies to guest and team invitations go here. Blank uses Briofolk's default sender." %></small></div>
+    <% if identity %><p class="muted"><%= identity.verified_at ? "Verified" : "Awaiting verification — the default address is still in use" %></p><% end %>
+    <div><%= form.submit "Save and verify", class: "button secondary" %></div>
+  <% end %>
+<% end %></section>

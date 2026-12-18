@@ -1,0 +1,10 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<%= render "shared/errors", records: @person %>
+<%= form_with model: [@studio, @person], class: "stack-form" do |form| %>
+  <div class="field"><%= form.label :name %><%= form.text_field :name, required: true, maxlength: 100 %></div>
+  <div class="field"><%= form.label :email_address, "Email" %><%= form.email_field :email_address, required: true, maxlength: 254, readonly: @person.persisted? %><% if @person.persisted? %><small>Email cannot be changed here. Add a new person for a different address.</small><% end %></div>
+  <div class="field"><%= form.label :phone %><%= form.telephone_field :phone, maxlength: 40 %></div>
+  <div class="field"><%= render "shared/mention_field", form: form, field: :notes, label: "Notes", label_class: nil, options: { maxlength: 4000, rows: 5 } %><small>Core studio members only.</small></div>
+  <div class="field"><%= form.label :client_id, "Current client" %><%= form.collection_select :client_id, @studio.clients.order(:name), :id, :name, { include_blank: "No client" } %></div>
+  <%= form.submit(@person.persisted? ? "Save person" : "Create person", class: "button primary") %>
+<% end %>

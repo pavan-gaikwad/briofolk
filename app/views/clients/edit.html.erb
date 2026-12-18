@@ -1,0 +1,6 @@
+<% content_for :title, "Edit #{@client.name}" %>
+<div class="form-page workspace narrow">
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><%= link_to @client.name, [@studio, @client] %></nav>
+  <div class="page-heading"><h1>Edit client</h1></div>
+  <%= render "form" %>
+</div>

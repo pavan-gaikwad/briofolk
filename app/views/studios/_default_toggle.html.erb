@@ -1,0 +1,8 @@
+<% is_default = Current.user.memberships.exists?(studio: studio, default_studio: true) %>
+<%= button_to default_studio_path(studio), method: :patch,
+    params: { default: is_default ? "0" : "1", return_to: local_assigns[:return_to] },
+    class: "studio-default-toggle", role: "switch",
+    aria: { checked: is_default, label: "#{is_default ? 'Remove' : 'Set'} #{studio.name} as default studio" } do %>
+  <span class="studio-switch-track" aria-hidden="true"><span class="studio-switch-thumb"></span></span>
+  <span><%= local_assigns[:compact] ? "Default" : (is_default ? "Default studio" : "Set as default") %></span>
+<% end %>

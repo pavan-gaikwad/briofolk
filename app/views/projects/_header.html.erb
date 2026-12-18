@@ -1,0 +1,44 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<% content_for :toolbar_context do %>
+<div class="page-heading toolbar-heading project-toolbar-heading">
+  <% if @project.parent&.visible_to?(Current.user) %><nav class="breadcrumbs" aria-label="Project navigation"><%= link_to @project.parent.title, [@studio, @project.parent], title: @project.parent.title %><span aria-hidden="true">/</span></nav><% end %>
+  <span class="project-icon-badge" aria-hidden="true"><%= icon(@project.icon_name) %></span>
+  <h1 title="<%= @project.title %>"><%= formatted_mention_body(@project, "title", paragraph: false) %></h1>
+  <% if @project.private? %><span class="project-lock" title="Private project"><%= icon("lock") %><span class="sr-only">Private project</span></span><button type="button" class="avatar team-add" popovertarget="project-members" title="Add members" aria-label="Add members"><%= icon("plus") %></button><% else %><%= render "shared/core_team" %><% end %>
+  <details class="project-heading-actions project-options"><summary class="icon-button" aria-label="Project options" title="Project options">⋯</summary><div class="project-options-menu">
+<button type="button" class="text-button" popovertarget="project-customize">Customize layout</button>
+<% if controller_name == "projects" && action_name == "show" %><button type="button" class="text-button" data-controller="project-layout" data-action="project-layout#requestArrange">Arrange cards</button><% end %>
+<%= link_to "Edit project", edit_studio_project_path(@studio, @project) %>
+<%= link_to "Save as template", new_studio_template_path(@studio, project_id: @project.id) %>
+</div></details>
+</div>
+<% end %>
+<p class="section-label project-meta"><%= @project.status.humanize %><% if @project.client %> · Client <%= @project.client.name %><% end %><% if @project.target_on %> · Target <%= @project.target_on.to_fs(:long) %><% end %></p>
+<% if controller_name == "projects" && action_name == "show" %>
+<button type="button" class="mission-subtitle" aria-label="Open mission" popovertarget="mission-details"><span><%= @project.mission.presence || "Add project mission…" %></span><% if @project.done_when.any? %><small><%= @project.done_when.count { |item| item["done"] } %>/<%= @project.done_when.size %> criteria</small><% end %></button>
+<% end %>
+<%= render "projects/access" if @project.private? %>
+<%= render "projects/customize" %>
+<% tabs = {
+  "home" => ["home", "Home", studio_project_path(@studio, @project), controller_name == "projects" && action_name == "show"],
+  "tasks" => ["list-check", "Tasks", work_studio_project_path(@studio, @project), controller_name == "projects" && action_name == "work"],
+  "board" => ["megaphone", "Message board", studio_project_board_posts_path(@studio, @project), controller_name == "board_posts"],
+  "money" => ["wallet", "Money", studio_project_money_entries_path(@studio, @project), controller_name == "money_entries"],
+  "people" => ["users", "People", studio_project_engagements_path(@studio, @project), controller_name == "engagements"],
+  "conversations" => ["messages", "Conversations", studio_project_conversations_path(@studio, @project), controller_name == "conversations"],
+  "decisions" => ["info-circle", "Decisions", studio_project_decisions_path(@studio, @project), controller_name == "decisions"],
+  "files" => ["file-text", "Files and links", studio_project_artifacts_path(@studio, @project), controller_name == "project_artifacts"] } %>
+<nav class="project-tabs" aria-label="Project sections">
+  <% @project.layout["tabs"].select { |row| row["visible"] }.each do |row| %>
+    <% glyph, label, path, current = tabs.fetch(row["key"]) %>
+    <%= link_to icon_label(glyph, label), path, title: label, aria: { current: current ? "page" : nil } %>
+  <% end %>
+  <% hidden_tabs = @project.layout["tabs"].reject { |row| row["visible"] } %>
+  <% if hidden_tabs.any? %>
+    <details class="project-tabs-more" <%= "open" if hidden_tabs.any? { |row| tabs.fetch(row["key"])[3] } %>><summary>More</summary>
+      <div class="project-tabs-menu">
+      <% hidden_tabs.each do |row| %><% glyph, label, path, current = tabs.fetch(row["key"]) %><%= link_to icon_label(glyph, label), path, aria: { current: current ? "page" : nil } %><% end %>
+      </div>
+    </details>
+  <% end %>
+</nav>

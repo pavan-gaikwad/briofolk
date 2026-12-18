@@ -1,0 +1,14 @@
+<% content_for :title, "Studio invitation" %>
+<section class="auth-card">
+  <p class="section-label">You're invited</p><h1>Join <%= @invitation.studio.name %>.</h1>
+  <p class="muted">An invitation for <strong><%= @invitation.email_address %></strong> to join the core team. Core members can see and manage everything in the studio.</p>
+  <% if authenticated? && Current.user.email_address == @invitation.email_address %>
+    <%= button_to "Accept invitation", invitation_path, params: { token: params[:token] }, method: :patch, class: "button primary full-width" %>
+  <% elsif authenticated? %>
+    <div class="form-errors" role="alert">This invitation belongs to another email address. Sign out, then sign in with <%= @invitation.email_address %>.</div>
+    <%= button_to "Sign out", session_path, method: :delete, class: "button secondary" %>
+  <% else %>
+    <div class="stack-form"><%= link_to "Create account to join", new_registration_path(token: params[:token]), class: "button primary" %><%= link_to "I already have an account", new_session_path, class: "button secondary" %></div>
+  <% end %>
+  <p class="form-footnote">Expires <%= @invitation.expires_at.to_date.to_fs(:long) %></p>
+</section>

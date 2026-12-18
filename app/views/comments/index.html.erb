@@ -1,0 +1,28 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<% label = @subject.is_a?(Task) ? @subject.title : @subject.label %>
+<% content_for :title, "Comments · #{label}" %>
+<div class="workspace">
+  <%= render "projects/header" %>
+  <section class="comment-thread" aria-labelledby="thread-title">
+    <%= link_to "← #{@subject.is_a?(Task) ? 'Tasks' : 'Files and links'}", @subject.is_a?(Task) ? work_studio_project_path(@studio, @project) : studio_project_artifacts_path(@studio, @project), class: "thread-back" %>
+    <div class="thread-heading"><%= icon(@subject.is_a?(Task) ? "list-check" : artifact_icon(@subject)) %><h2 id="thread-title"><%= label %></h2></div>
+    <% if @subject.is_a?(Artifact) && @subject.visible_to_clients? %><span class="client-visibility-badge">Visible to client</span> File comments are internal to the core team.<% end %>
+    <p class="thread-context"><% if @subject.is_a?(Task) %><%= Task::STATUS_LABELS.fetch(@subject.status) %><% if @subject.phase %> · <%= @subject.phase.title %><% end %> · <%= link_to "Task details", studio_project_edit_work_item_path(@studio, @project, kind: "tasks", id: @subject.to_param) %><% elsif @subject.file.attached? %><%= link_to "Download file", artifact_path(@subject), data: { turbo: false } %><% else %><%= link_to "Open link", @subject.url, target: "_blank", rel: "noopener noreferrer" %><% end %></p>
+    <h3 class="comments-heading">Comments</h3>
+    <% if @comments.empty? %><p class="empty-copy">No comments yet. Start the discussion.</p><% end %>
+    <ol class="comment-list">
+      <% @comments.each do |comment| %>
+        <li id="comment-<%= comment.id %>">
+          <span class="comment-avatar" aria-hidden="true"><%= comment.author_name.split.map(&:first).first(2).join.upcase %></span>
+          <div><div class="comment-meta"><strong><%= comment.author_name %></strong><% if comment.engagement_id %><span class="client-author-badge">Client</span><% end %><time datetime="<%= comment.created_at.iso8601 %>" title="<%= comment.created_at.in_time_zone(@studio.time_zone).to_fs(:long) %>"><%= time_ago_in_words(comment.created_at) %> ago</time></div><div class="comment-body"><%= formatted_mention_body(comment) %></div></div>
+        </li>
+      <% end %>
+    </ol>
+    <% if @subject.is_a?(Task) %><%= render "shared/client_visibility_banner", item: @subject if @subject.visible_to_clients? %><% end %>
+    <%= form_with model: @comment, url: studio_project_comments_path(@studio, @project, **@subject_params), class: "comment-composer" do |form| %>
+      <% if @comment.errors.any? %><p role="alert" class="overdue"><%= @comment.errors.full_messages.to_sentence %></p><% end %>
+      <%= render "shared/mention_field", form: form %>
+      <div class="comment-composer-footer"><% unless @subject.is_a?(Task) && @subject.visible_to_clients? %><span>Visible to the core team</span><% end %><%= form.submit "Post comment", class: "button primary" %></div>
+    <% end %>
+  </section>
+</div>

@@ -1,0 +1,5 @@
+<%# @impl PM_ASSISTANT.availability %>
+<button type="button" class="<%= mobile ? 'mobile-quick-link' : 'pm-launch' %>" data-pm-launch
+        aria-haspopup="dialog" aria-controls="pm-assistant-drawer" aria-keyshortcuts="Meta+J Control+J">
+  <%= icon("message-circle") %> PM Assistant <% unless mobile %><kbd>⌘/Ctrl J</kbd><% end %>
+</button>

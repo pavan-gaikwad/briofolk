@@ -1,0 +1,13 @@
+<ul class="artifact-list">
+  <% artifacts.each do |artifact| %>
+    <li>
+      <% if artifact.file.attached? %>
+        <%= link_to artifact.label, artifact_path(artifact), data: { turbo: false } %>
+        <small><%= number_to_human_size artifact.file.byte_size %> · Download</small>
+        <%= artifact_preview_link(artifact) %>
+      <% else %>
+        <%= link_to artifact.label, artifact.url, target: "_blank", rel: "noopener noreferrer" %>
+      <% end %>
+    </li>
+  <% end %>
+</ul>

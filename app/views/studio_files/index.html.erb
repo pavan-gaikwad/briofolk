@@ -1,0 +1,77 @@
+<%# @impl GUEST_COLLABORATION.sharing %>
+<% content_for :title, "Files · #{@studio.name}" %>
+<% content_for :toolbar_context do %>
+  <div class="page-heading toolbar-heading">
+    <h1>Files</h1>
+  </div>
+<% end %>
+<div class="workspace studio-files-page files-workspace">
+  <nav class="task-filters" aria-label="File type filters">
+    <% { "all" => "All", "files" => "Files", "links" => "Links" }.each do |key, label| %>
+      <%= link_to label, studio_files_path(@studio, filter: key, project_id: @selected_project&.to_param, q: @query.presence), class: "button secondary", aria: { current: (@filter == key ? "page" : nil) } %>
+    <% end %>
+  </nav>
+
+  <div class="studio-files-controls">
+    <%= form_with url: studio_files_path(@studio), method: :get, class: "studio-files-filter-form", data: { controller: "live-filter", action: "change->live-filter#submit" } do |form| %>
+      <%= hidden_field_tag :filter, @filter %>
+      <label class="sr-only" for="studio-files-project-filter">Project</label>
+      <%= select_tag :project_id, options_for_select(@projects.map { |project| [project.title, project.to_param] }, @selected_project&.to_param), include_blank: "All projects", id: "studio-files-project-filter", aria: { label: "Filter by project" } %>
+      <label class="sr-only" for="studio-files-query">Search files</label>
+      <%= search_field_tag :q, @query, id: "studio-files-query", placeholder: "Search files or links…", aria: { label: "Search files" } %>
+      <%= form.submit "Filter", class: "sr-only" %>
+    <% end %>
+  </div>
+
+  <% if @upload_project %>
+    <details class="studio-files-upload" <%= "open" if params[:upload].present? || @artifacts.empty? %>>
+      <summary class="button secondary studio-upload-toggle"><%= icon("plus") %><span>Upload file or link</span></summary>
+      <%= form_with url: studio_files_path(@studio), multipart: true, class: "inline-file-composer studio-file-composer" do %>
+        <%= hidden_field_tag :return_project_id, @selected_project&.to_param %>
+        <div class="field studio-upload-project-field">
+          <label for="studio-upload-project">Share to project</label>
+          <%= select_tag :project_id, options_for_select(@projects.map { |project| [project.title, project.to_param] }, @upload_project.to_param), id: "studio-upload-project" %>
+        </div>
+        <%= render "shared/file_drop", input_id: "studio-artifact-files", compact: true %>
+        <% if @studio.client_item_visibility_enabled? %><label class="client-visibility-choice"><%= check_box_tag :visible_to_clients %> Visible to client</label><% end %>
+        <div class="file-composer-actions"><%= submit_tag "Add to project", class: "button primary" %></div>
+      <% end %>
+    </details>
+  <% else %>
+    <div class="project-empty">
+      <h3>Create a project first</h3>
+      <p class="muted">Files and links belong to a project so access permissions stay clear.</p>
+      <p><%= link_to "New project", new_studio_project_path(@studio), class: "button primary" %></p>
+    </div>
+  <% end %>
+
+  <% if @upload_project && @artifacts.empty? %>
+    <p class="empty-copy">No files or links match this view yet.</p>
+  <% elsif @artifacts.any? %>
+    <ul class="file-rows studio-file-rows">
+      <% @artifacts.each do |artifact| %>
+        <% count = @comment_counts.fetch(artifact.id, 0) %>
+        <li>
+          <span class="file-type-icon" aria-hidden="true"><%= icon(artifact_icon(artifact)) %></span>
+          <div class="file-copy">
+            <% if artifact.file.attached? %>
+              <%= link_to artifact.label, artifact_path(artifact), data: { turbo: false }, title: artifact.label %>
+              <small><%= artifact.project.title %> · <%= number_to_human_size artifact.file.byte_size %> · <%= artifact.file.filename.extension.upcase %> · <%= short_time_ago(artifact.created_at) %></small>
+            <% else %>
+              <%= link_to artifact.label, artifact.url, target: "_blank", rel: "noopener noreferrer", title: artifact.label %>
+              <small><%= artifact.project.title %> · <%= URI.parse(artifact.url).host rescue "Link" %> · <%= short_time_ago(artifact.created_at) %></small>
+            <% end %>
+          </div>
+          <% if artifact.visible_to_clients? %><span class="client-visibility-badge">Visible to client</span><% end %>
+          <%= artifact_preview_link(artifact) %>
+          <%= link_to item_comments_path(artifact), class: "row-comments #{'is-empty' if count.zero?}", aria: { label: "Comments on #{artifact.label} (#{count})" }, title: "Comments" do %><%= icon("message-circle") %><span><%= count %></span><% end %>
+          <% if artifact.file.attached? %>
+            <%= link_to icon("download"), artifact_path(artifact), data: { turbo: false }, class: "row-action", aria: { label: "Download #{artifact.label}" }, title: "Download" %>
+          <% else %>
+            <%= link_to icon("external-link"), artifact.url, target: "_blank", rel: "noopener noreferrer", class: "row-action", aria: { label: "Open #{artifact.label}" }, title: "Open link" %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>

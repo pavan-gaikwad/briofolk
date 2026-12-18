@@ -1,0 +1,8 @@
+Return to your Briofolk guest rooms:
+
+<% @links.each do |engagement, token| %>
+<%= engagement.studio.name %> · <%= engagement.project.title %><%= " · Client #{engagement.project.client.name}" if engagement.project.client %> · <%= engagement.role %> · <%= engagement.kind_label %>
+<%= guest_return_url(token: token) %>
+
+<% end %>
+Each link works once and expires within 15 minutes. If you did not request these links, you can ignore this email.

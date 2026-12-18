@@ -1,0 +1,34 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<div id="task-row-<%= task.id %>" class="editor-task" data-order="<%= work_list_order(task) %>"<% if local_assigns[:panel_save] %> data-work-editor-target="savedRow"<% end %> data-delete-url="<%= studio_project_work_item_path(@studio, @project, kind: "tasks", id: task.id) %>" data-task-id="<%= task.id %>" data-date="<%= task.target_on %>" data-phase-id="<%= task.phase_id %>" data-state="<%= task.status %>" data-version="<%= task.lock_version %>" data-move-url="<%= studio_project_move_work_item_path(@studio, @project, kind: 'tasks', id: task.id) %>">
+        <button type="button" class="task-check" data-action="work-editor#toggle" aria-label="<%= Task::CLOSED_STATUSES.include?(task.status) ? 'Reopen' : 'Complete' %> <%= task.title %>"><span class="task-check-ring" aria-hidden="true"></span></button>
+        <button class="task-grip" type="button" aria-label="Move <%= task.title %>" title="Drag or use arrow keys to reorder tasks with the same due date." data-action="pointerdown->work-editor#grab keydown->work-editor#keyboardMove"><%= icon("grip-vertical") %></button>
+        <%= form_with url: studio_project_work_item_path(@studio, @project, kind: "tasks", id: task.id), method: :patch, class: "editor-task-form", data: { action: "submit->work-editor#save change->work-editor#autosave", focus_key: "task-#{task.id}" } do |form| %>
+          <%= form.hidden_field :lock_version, name: "work_item[lock_version]", value: task.lock_version %>
+          <%= render "shared/mention_field", form: form, record: task, scope: "work_item", field: :title, label: "Task name", control: :text_field, options: { id: "task-#{task.id}-title", required: true, maxlength: 140, size: [task.title.to_s.length + 3, 18].max.clamp(18, 58), aria: { label: "Task name" }, class: "task-title task-title-text", autocomplete: "off", data: { action: "keydown->work-editor#titleKey" } } %>
+          <div class="task-metadata">
+          <% if task.visible_to_clients? %><span class="client-visibility-badge">Visible to client</span><% end %>
+          <label class="task-assignee task-assignee-button compact-control <%= 'is-unset' unless task.assignee %>" title="<%= task.assignee&.studio_name || 'Assign task' %>">
+            <span class="sr-only">Assigned to</span><%= render "shared/task_assignee", task: task %>
+            <%= form.select :assignee_id, assignee_options, { selected: task.assignee_id, include_blank: "Unassigned" }, id: "task-#{task.id}-assignee", name: "work_item[assignee_id]", aria: { label: "Assigned to" } %>
+          </label>
+          <label class="task-due compact-control <%= task.target_on ? 'has-date' : 'is-unset' %> <%= 'overdue' if task.target_on && task.target_on < @studio.today && !Task::CLOSED_STATUSES.include?(task.status) %>" title="Due date" data-action="click->work-editor#pickDate">
+            <span class="sr-only">Due date</span><span class="compact-control-display"><%= icon("calendar") %><span><%= task.target_on&.strftime("%d %b") %></span></span>
+            <%= form.date_field :target_on, id: "task-#{task.id}-date", name: "work_item[target_on]", value: task.target_on, aria: { label: "Due date" } %>
+          </label>
+          <%= render "shared/task_comments_button", task: task %>
+          <% progress = @task_subtask_summaries ? @task_subtask_summaries.fetch(task.id) : { total: task.subtasks.to_a.size, done: task.subtasks.count(&:done?) } %>
+          <% if progress[:total].positive? %><span class="task-subtask-badge" title="Checklist progress" aria-label="<%= progress[:done] %> of <%= progress[:total] %> checklist items done"><%= progress[:done] %>/<%= progress[:total] %></span><% end %>
+          <label class="task-phase-control"><span class="sr-only">Phase</span><span class="task-tag-pill" aria-hidden="true"><%= task.phase&.title || "No phase" %></span><%= form.select :phase_id, phases.map { |phase| [phase.title, phase.id] }, { selected: task.phase_id, include_blank: "No phase" }, id: "task-#{task.id}-phase", name: "work_item[phase_id]", class: "task-phase-tag", aria: { label: "Phase" } %></label>
+          <label class="task-state" title="<%= Task::STATUS_LABELS.fetch(task.status) %>">
+            <span class="sr-only">Task status</span>
+            <span aria-hidden="true"><%= Task::STATUS_LABELS.fetch(task.status) %></span>
+            <%= form.select :status, Task::STATUS_LABELS.map { |value, label| [label, value] }, { selected: task.status }, id: "task-#{task.id}-status", name: "work_item[status]", aria: { label: "Task status" } %>
+          </label>
+          </div>
+          <button type="submit" class="sr-only">Save task</button>
+        <% end %>
+        <div class="task-row-actions">
+        <%= link_to icon("arrow-right"), studio_project_task_path(@studio, @project, task, return_to: "work"), class: "row-action task-details-link", title: "Task details", aria: { label: "Details for #{task.title}" }, data: { turbo_frame: "task_details", action: "click->task-panel#open" } %>
+        <button type="button" class="row-action" data-action="work-editor#editTitle" data-delete-url="<%= studio_project_work_item_path(@studio, @project, kind: "tasks", id: task.id) %>" aria-label="Edit <%= task.title %>"><%= icon("pencil") %></button>
+        </div>
+      </div>

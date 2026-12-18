@@ -1,0 +1,6 @@
+<% content_for :title, "People" %>
+<div class="workspace">
+  <div class="page-heading"><h1>People</h1><%= link_to "Add person", new_studio_person_path(@studio), class: "button primary" %></div>
+  <%= form_with url: studio_people_path(@studio), method: :get, class: "stack-form" do %><div class="field"><%= label_tag :q, "Search people" %><%= search_field_tag :q, @query, maxlength: 200 %></div><div><%= submit_tag "Search", class: "button" %></div><% end %>
+  <% if @people.any? %><ul class="work-list people-list"><% @people.each do |person| %><li><div><%= link_to person.studio_name, [@studio, person] %><small><%= person.studio_email %><%= " · #{person.client.name}" if person.client %></small></div></li><% end %></ul><% else %><div class="project-empty"><h2>No people yet.</h2><p class="muted">Add someone without opening a project or inviting them.</p></div><% end %>
+</div>

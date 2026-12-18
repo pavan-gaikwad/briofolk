@@ -1,0 +1,8 @@
+    <section data-layout-card="<%= card['key'] %>" data-layout-span="<%= card['span'] %>" data-action="dragover->project-layout#allowDrop drop->project-layout#canvasDrop" class="card overview-mission" aria-label="Mission">
+<%= render "layout_handle", card: card %>
+      <button type="button" class="project-card-button" popovertarget="mission-details" aria-label="Open mission">
+        <span class="project-card-heading"><span><%= icon("home") %>Mission</span><span aria-hidden="true">↗</span></span>
+        <span class="project-mission-preview"><%= @project.mission.presence || "Give this project a clear direction." %></span>
+        <span class="project-card-footer"><%= @project.done_when.count { |item| item["done"] } %> of <%= @project.done_when.size %> completion criteria met</span>
+      </button>
+    </section>

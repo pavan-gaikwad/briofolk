@@ -1,0 +1,44 @@
+name: Close External Pull Requests
+
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  close-external-pr:
+    if: github.actor != github.repository_owner && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comment and close external pull request
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number,
+              body: [
+                "Thanks for your interest in Briofolk!",
+                "",
+                "Briofolk is **source-available (`FSL-1.1`)**, not open-contribution. We keep development internal to maintain speed, architecture coherence, and clean copyright ownership, so we do not review or merge external pull requests.",
+                "",
+                "- **Bug reports:** Open a [GitHub Issue](https://github.com/pavan-gaikwad/briofolk/issues/new/choose)",
+                "- **Feature ideas & self-hosting Q&A:** Start a thread in [GitHub Discussions](https://github.com/pavan-gaikwad/briofolk/discussions)",
+                "- **Managed hosting, private setup, or custom features:** Visit [briofolk.com/pricing](https://briofolk.com/pricing) or email `hello@briofolk.com`",
+                "",
+                "See [CONTRIBUTING.md](https://github.com/pavan-gaikwad/briofolk/blob/main/CONTRIBUTING.md) for details. Closing this PR automatically."
+              ].join("\n")
+            });
+
+            await github.rest.pulls.update({
+              owner,
+              repo,
+              pull_number: issue_number,
+              state: "closed"
+            });

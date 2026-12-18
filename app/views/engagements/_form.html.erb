@@ -1,0 +1,23 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<%= render "shared/errors", records: [@engagement, @person].compact %>
+<%= form_with model: [@studio, @project, @engagement], class: "stack-form" do |form| %>
+  <%= form.hidden_field :lock_version if @engagement.persisted? %>
+  <% if @engagement.new_record? %><details class="creation-option" <%= 'open' if params[:person_id].present? %>><summary><span>Use an existing person</span></summary><div class="option-fields"><div class="field"><%= label_tag :person_id, "Existing person" %><%= select_tag :person_id, options_from_collection_for_select(@people || @studio.people.order(:name), :id, :studio_name, params[:person_id]), include_blank: "New person (enter below)" %></div></div></details><div class="form-columns"><div class="field"><%= label_tag :name, "Name" %><%= text_field_tag :name, params[:name], maxlength: 100 %></div><div class="field"><%= label_tag :email_address, "Email address" %><%= email_field_tag :email_address, params[:email_address], maxlength: 254 %></div></div><div class="field"><%= form.label :kind, "Guest role" %><%= form.select :kind, [["Collaborator — submits work", "collaborator"], ["Reviewer — reviews work", "client"]] %></div><% end %>
+  <div class="field"><%= form.label :role, "Role / engagement name" %><%= form.text_field :role, required: true, maxlength: 100, placeholder: "Brand designer, copywriter, or client reviewer" %></div>
+  <div class="field"><%= render "shared/mention_field", form: form, field: :brief, label: "Guest brief", label_class: nil, control: :text_area, options: { rows: 2, maxlength: 4000 } %><small>Shared with this guest. Your Mission stays private.</small></div>
+<details class="creation-option" <%= 'open' if @engagement.persisted? || @engagement.errors.any? || @person&.errors&.any? %>><summary><span>Dates & session</span></summary><div class="option-fields">
+  <% if @engagement.new_record? %><div class="field"><%= label_tag :phase_id, "Project phase" %><%= select_tag :phase_id, options_from_collection_for_select(@project.phases, :id, :title, params[:phase_id]), include_blank: "Project-wide engagement" %></div><% end %>
+<div class="form-columns"><div class="field"><%= form.label :starts_on, "Start date" %><%= form.date_field :starts_on %></div><div class="field"><%= form.label :ends_on, "End date" %><%= form.date_field :ends_on %></div></div>
+  <div class="field"><%= render "shared/mention_field", form: form, field: :session_details, label: "Session details", label_class: nil, control: :text_area, options: { rows: 2, maxlength: 1000, placeholder: "Time, location, or remote session link" } %></div>
+
+</div></details>
+<details class="creation-option" <%= 'open' if @engagement.persisted? || @engagement.errors.any? || @person&.errors&.any? %>><summary><span>Agreement terms</span></summary><div class="option-fields">
+  <div class="field"><%= render "shared/mention_field", form: form, field: :terms, label: "Terms", label_class: nil, control: :text_area, options: { rows: 3, maxlength: 4000 } %></div>
+
+</div></details>
+  <div class="form-columns"><div class="field"><%= form.label :agreed_amount, "Agreed amount" %><%= form.number_field :agreed_amount, min: 0, step: "0.01", max: "9999999999.99" %></div><div class="field"><%= form.label :currency, "Currency" %><%= form.text_field :currency, readonly: true %><small>Uses the studio currency.</small></div></div>
+  <% if @engagement.persisted? && @engagement.agreed_amount.present? %><div class="field"><%= form.label :money_note, "Reason for agreement change" %><%= render "shared/mention_field", form: form, field: :money_note, label: "Reason for agreement change", label_class: nil, control: :text_field, options: { maxlength: 500 } %><small>Required when changing the agreed amount; retained in Money history.</small></div><% end %>
+  <%= render "project_scope" %>
+  <div class="field"><%= form.label :access_until, "Guest access until (UTC)" %><%= form.datetime_local_field :access_until, required: true %></div>
+  <div class="form-actions"><%= form.submit "Save engagement", class: "button primary" %><%= link_to "Cancel", studio_project_engagements_path(@studio, @project) %></div>
+<% end %>

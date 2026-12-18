@@ -1,0 +1,37 @@
+<%# @impl COLLABORATIVE_MENTIONS.compose %>
+<% record = local_assigns.fetch(:record, form.object) %>
+<% field = local_assigns.fetch(:field, :body).to_sym %>
+<% options = local_assigns.fetch(:options, {}) %>
+<% scope = local_assigns.fetch(:scope, form.object_name) %>
+<% references_name = local_assigns.fetch(:references_name, "#{scope}[mention_references]") %>
+<% refs = record.mention_references %>
+<div class="mention-field <%= "task-#{field}-field" if record.is_a?(Task) %>" data-controller="mentions" data-mentions-field-value="<%= field %>" data-mentions-assignment-value="<%= record.is_a?(Task) && record.new_record? && field == :title %>">
+  <% if local_assigns[:task_grammar] %><%= render "shared/task_grammar", project: local_assigns[:grammar_project] %><% end %>
+  <div class="field"><%= label_tag options[:id] || "#{scope}_#{field}", local_assigns.fetch(:label, "Your comment"), class: local_assigns.fetch(:label_class, "sr-only") %><%= form.public_send(local_assigns.fetch(:control, :text_area), field, **{ value: record.mention_text(field.to_s), name: "#{scope}[#{field}]", rows: 3, required: field == :body, maxlength: 4000, placeholder: field == :body ? "Leave a comment… use @ to mention someone" : nil }.merge(options).merge(data: (options[:data] || {}).merge(mentions_target: "input", action: "beforeinput->mentions#beforeInput input->mentions#suggest keydown->mentions#navigate scroll->mentions#mirror #{options.dig(:data, :action)}"))) %>
+  <% if local_assigns[:task_grammar] %><div class="grammar-triggers">
+    <% unless local_assigns[:project_context] %><button type="button" data-action="task-grammar#trigger" data-token="#" aria-label="Choose project">#</button><% end %>
+  <% end %>
+  <button type="button" class="chat-mention-button" data-action="mentions#open" aria-label="Mention someone">@</button>
+  <% if local_assigns[:task_grammar] %>
+    <button type="button" data-action="task-grammar#trigger" data-token="!" aria-label="Choose due date">!</button>
+  </div><button type="submit" class="sr-only">Add task</button><% end %>
+  </div>
+  <div class="mention-picker" data-mentions-target="picker" data-action="keydown->mentions#navigate" role="group" aria-label="Mention someone" hidden>
+    <p class="muted">Mention someone</p>
+    <% core_people = local_assigns[:core_people] %>
+    <% people = local_assigns.fetch(:people) do
+         if record.new_record? && (record.is_a?(Task) || record.is_a?(BoardPost)) && record.project&.studio&.client_item_visibility_enabled?
+           core_people = record.class.new(project: record.project).mentionable_people.to_a
+           record.class.new(project: record.project, visible_to_clients: true).mentionable_people.to_a
+         else
+           record.mention_people_for(field.to_s).to_a
+         end
+       end %>
+    <% duplicate_names = people.group_by(&:studio_name).select { |_, matches| matches.size > 1 }.keys %>
+    <% people.each do |person| %>
+      <button type="button" data-mentions-target="person" data-action="click->mentions#choose" data-person-id="<%= person.id %>" data-user-id="<%= person.user_id %>" data-person-name="<%= person.studio_name %>" <% if core_people && !core_people.include?(person) %>data-client-mention<% end %>><%= person.studio_name %><% if duplicate_names.include?(person.studio_name) %> <small><%= person.studio_email %></small><% end %></button>
+    <% end %>
+    <p data-mentions-target="empty" hidden>No matching people</p>
+  </div>
+  <%= hidden_field_tag references_name, refs.to_json, id: nil, data: { mentions_target: "selected", mention_references: references_name } %>
+</div>

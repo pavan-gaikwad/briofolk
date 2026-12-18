@@ -1,0 +1,14 @@
+<%= render "shared/errors", records: @template %>
+<%= form_with model: [@studio, @template], class: "stack-form" do |form| %>
+<%= hidden_field_tag :layout_json, @template.structure["layout"].to_json if @template.structure.key?("layout") %>
+<%= form.hidden_field :lock_version if @template.persisted? %>
+<div class="field"><%= form.label :name %><%= form.text_field :name, required: true, maxlength: 140 %></div>
+<div class="field"><%= form.label :category %><%= form.text_field :category, required: true, maxlength: 140 %></div>
+<div class="field"><%= form.label :description %><%= form.text_area :description, rows: 2, maxlength: 2000 %></div>
+<% { "Work structure" => %w[phases tasks milestones deliverables release_phases], "Starting context" => %w[roles prompts fields budgets] }.each do |heading, kinds| %>
+<details class="creation-option" <%= 'open' if @template.errors.any? %>><summary><span><%= heading %></span></summary><div class="option-fields">
+<% kinds.each do |kind| %><div class="field"><%= form.label "#{kind}_text", {"roles" => "Suggested roles", "prompts" => "Brief prompts", "fields" => "Text field labels", "budgets" => "Budget labels", "release_phases" => "Release phase titles"}.fetch(kind, kind.humanize) %><%= form.text_area "#{kind}_text", rows: 3 %><small>One title per line, up to 30. <%= "Skipped when the parent manages release." if kind == 'release_phases' %><%= "Labels only; no amounts are copied." if kind == 'budgets' %></small></div><% end %>
+</div></details><% end %>
+<details class="creation-option" <%= 'open' if @template.errors.any? %>><summary><span>Child projects</span></summary><div class="option-fields"><%= render "recipes" %></div></details>
+<div class="form-actions"><%= form.submit "Save template", class: "button primary" %><%= link_to "Cancel", studio_templates_path(@studio) %></div>
+<% end %>

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Self-Hosting Q&A & Feature Ideas
+    url: https://github.com/pavan-gaikwad/briofolk/discussions
+    about: Ask self-hosting questions, share setup tips, or suggest new features in GitHub Discussions.
+  - name: Managed Hosting, Private Setup & Commercial License
+    url: https://briofolk.com/pricing
+    about: Need managed hosting, done-for-you private server setup, custom features, or a commercial/white-label license?

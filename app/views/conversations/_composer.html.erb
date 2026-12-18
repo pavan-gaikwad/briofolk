@@ -1,0 +1,17 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<%= form_with url: url, multipart: true, class: "chat-composer", data: { action: "submit->chat#send dragover->chat#fileOver drop->chat#fileDrop", chat_target: "form", controller: "mentions" } do %>
+  <div class="field"><%= label_tag :chat_body, "Message", class: "sr-only" %><%= text_area_tag :body, nil, id: "chat_body", rows: 2, maxlength: 4000, placeholder: "Write a message… use @ to mention someone", data: { mentions_target: "input", action: "keydown->chat#shortcut input->mentions#suggest keydown->mentions#navigate" } %></div>
+  <div class="mention-picker" data-mentions-target="picker" data-action="keydown->mentions#navigate" role="group" aria-label="Mention someone" hidden>
+    <p class="muted">Mention someone</p>
+    <button type="button" data-mentions-target="person" data-action="click->mentions#choose" data-person-id="all" data-person-name="all">@all <small>Everyone in this conversation</small></button>
+    <% people = conversation.mentionable_people.to_a %>
+    <% duplicate_names = people.group_by(&:studio_name).select { |_, matches| matches.size > 1 }.keys %>
+    <% people.each do |person| %>
+      <button type="button" data-mentions-target="person" data-action="click->mentions#choose" data-person-id="<%= person.id %>" data-person-name="<%= person.studio_name %>"><%= person.studio_name %><% if duplicate_names.include?(person.studio_name) %> <small><%= person.studio_email %></small><% end %></button>
+    <% end %>
+    <p data-mentions-target="empty" hidden>No matching people</p>
+  </div>
+  <%= hidden_field_tag :mention_references, "[]", data: { mentions_target: "selected" } %>
+  <div class="chat-composer-actions"><button type="button" class="chat-mention-button" data-action="mentions#open" aria-label="Mention someone">@</button><details><summary><%= icon("file-text") %> Attach</summary><%= render "shared/upload_fields" %></details><%= submit_tag "Send message", class: "button primary", data: { chat_target: "send" } %></div>
+  <p class="chat-status" data-chat-target="status" role="status">Ctrl / ⌘ + Enter to send. Enter for a new line.</p>
+<% end %>

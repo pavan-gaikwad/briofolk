@@ -1,0 +1,11 @@
+{$APP_HOST} {
+	handle /studios/*/assistant/runs {
+		reverse_proxy app:80 {
+			flush_interval -1
+		}
+	}
+	handle {
+		encode zstd gzip
+		reverse_proxy app:80
+	}
+}

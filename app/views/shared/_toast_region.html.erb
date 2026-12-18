@@ -1,0 +1,10 @@
+<%# @impl STUDIO_FOUNDATION.shell %>
+<div class="toast-region" data-controller="toast" data-action="toast:show@window->toast#show">
+  <% [[:notice, notice], [:alert, alert]].each do |kind, message| %>
+    <% if message.present? %><div class="flash toast <%= 'flash-error' if kind == :alert %>" role="<%= kind == :alert ? 'alert' : 'status' %>" data-toast-target="item"><span><%= message %></span><button type="button" class="toast-dismiss" aria-label="Dismiss notification" data-action="toast#dismiss">×</button></div><% end %>
+  <% end %>
+  <% if flash[:undo_task_id] && @studio && Current.user %>
+    <% deleted = Task.unscope(where: :deleted_at).where(project_id: @studio.projects.visible_to(Current.user).select(:id)).find_by(id: flash[:undo_task_id]) %>
+    <% if deleted %><div class="flash toast" role="status" data-toast-target="item"><span>Task deleted.</span><%= button_to "Undo", studio_project_restore_work_item_path(@studio, deleted.project, kind: "tasks", id: deleted.id), params: { return_to: flash[:undo_return_to] }, class: "button secondary toast-action" %><button type="button" class="toast-dismiss" aria-label="Dismiss notification" data-action="toast#dismiss">×</button></div><% end %>
+  <% end %>
+</div>

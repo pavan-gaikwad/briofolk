@@ -1,0 +1,39 @@
+<%# @impl STUDIO_FOUNDATION.shell %>
+<% content_for :title, "Projects · #{@studio.name}" %>
+<% content_for :toolbar_context do %>
+  <div class="page-heading toolbar-heading">
+    <h1>Projects</h1>
+    <%= link_to icon_label("plus", "New project"), new_studio_project_path(@studio), class: "button primary compact-toolbar-cta", title: "New project", aria: { label: "New project" } %>
+  </div>
+<% end %>
+<div class="workspace studio-projects-page" data-controller="project-directory">
+  <nav class="task-filters" aria-label="Project views">
+    <% { "active" => "Active", "favorites" => "Favorites", "all" => "All" }.each do |key, label| %>
+      <%= link_to label, studio_projects_path(@studio, projects_view: key, project_query: @project_query.presence), class: "button secondary", aria: { current: (@projects_view == key ? "page" : nil) } %>
+    <% end %>
+  </nav>
+  <%= form_with url: studio_projects_path(@studio), method: :get, class: "studio-subfilter-form" do %>
+    <%= hidden_field_tag :projects_view, @projects_view %>
+    <%= label_tag :project_query, "Search projects", class: "sr-only" %>
+    <%= search_field_tag :project_query, @project_query, placeholder: "Filter projects…", aria: { label: "Search projects" }, data: { project_directory_target: "input", action: "input->project-directory#filter" } %>
+  <% end %>
+  <% roots = @ordered_projects.select { |project| project.parent_id.nil? } %>
+  <% roots.select! { |project| %w[active on_hold].include?(project.status) } if @projects_view == "active" %>
+  <% roots.select! { |project| @preferences[project.id]&.favorited? } if @projects_view == "favorites" %>
+  <% if @project_query.present? %>
+    <% needle = @project_query.downcase %>
+    <% roots.select! { |project| [project.title, project.client&.name].compact.join(" ").downcase.include?(needle) || project.children.any? { |child| child.visible_to?(Current.user) && child.title.downcase.include?(needle) } } %>
+  <% end %>
+  <% if roots.empty? %>
+    <div class="project-empty">
+      <h3><%= @projects_view == "favorites" ? "No favorite projects yet." : "No matching projects." %></h3>
+      <p class="muted"><%= @projects.empty? ? "Start your first project to organize tasks, files, and conversations." : "Star a project or switch views to see all studio work." %></p>
+    </div>
+  <% else %>
+    <ul class="project-directory-list">
+      <% roots.each do |project| %>
+        <%= render "projects/directory_row", project: project %>
+      <% end %>
+    </ul>
+  <% end %>
+</div>

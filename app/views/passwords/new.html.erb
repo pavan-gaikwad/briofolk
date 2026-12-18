@@ -1,0 +1,11 @@
+<% content_for :title, "Reset password" %>
+<section class="form-page auth-card">
+
+  <h1>Reset password</h1>
+  <p class="muted">We'll email you a reset link.</p>
+  <%= form_with url: password_path, class: "stack-form" do |form| %>
+    <div class="field"><%= form.label :email_address, "Email address" %><%= form.email_field :email_address, required: true, autocomplete: "email" %></div>
+    <%= form.submit "Send reset instructions", class: "button primary" %>
+  <% end %>
+  <p class="form-footnote"><%= link_to "Back to sign in", new_session_path %></p>
+</section>

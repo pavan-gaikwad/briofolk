@@ -1,0 +1,13 @@
+<% people = @studio.people.where(user_id: @studio.memberships.select(:user_id)).order(:created_at) %>
+<div class="core-team" aria-label="Core team">
+  <% people.each do |person| %><button type="button" class="avatar team-avatar" popovertarget="core-team-panel" title="<%= person.studio_name %><%= ' (you)' if person.user_id == Current.user.id %>" aria-label="<%= person.studio_name %> · Core team"><%= person.studio_name.split.filter_map(&:first).first(2).join.upcase %></button><% end %>
+  <% if studio_owner? %><button type="button" class="avatar team-add" popovertarget="core-team-panel" title="Invite core member" aria-label="Invite core member"><%= icon("plus") %></button><% end %>
+</div>
+<div id="core-team-panel" popover class="team-popover" role="dialog" aria-label="Core team">
+  <div class="section-heading"><h2>Core team</h2><button type="button" popovertarget="core-team-panel" popovertargetaction="hide" class="text-button">Close</button></div>
+  <ul class="people-list"><% people.each do |person| %><li><span class="avatar" aria-hidden="true"><%= person.studio_name.split.filter_map(&:first).first(2).join.upcase %></span><div><strong><%= person.studio_name %><%= ' (you)' if person.user_id == Current.user.id %></strong><span class="muted"><%= person.studio_email %></span></div></li><% end %></ul>
+  <p><%= link_to "Manage team", edit_studio_path(@studio, anchor: "team") %></p>
+  <% if studio_owner? %><div class="invite-section"><h3>Invite a core member</h3><p class="muted">Full studio access.</p><%= render "invitations/form", invitation: Invitation.new %></div>
+  <% invitations = @studio.invitations.pending.order(:created_at) %><% if invitations.any? %><div class="pending"><h3>Pending invitations</h3><ul><% invitations.each do |invitation| %><li><div><strong><%= invitation.email_address %></strong><small>Expires <%= invitation.expires_at.to_date.to_fs(:long) %></small></div><%= button_to "Revoke", studio_invitation_path(@studio, invitation), method: :delete, class: "text-button" %></li><% end %></ul></div><% end %>
+<% end %>
+</div>

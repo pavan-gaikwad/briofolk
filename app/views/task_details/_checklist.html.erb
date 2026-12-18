@@ -1,0 +1,25 @@
+<section class="task-panel-section" aria-labelledby="task-subtasks-heading">
+  <h3 id="task-subtasks-heading" tabindex="-1">Checklist</h3>
+  <ol class="task-checklist">
+    <% items.each_with_index do |item, index| %>
+      <% path = studio_project_task_subtask_path(@studio, @project, @task, item, return_to: params[:return_to]) %>
+      <li>
+        <%= button_to item.done? ? "✓" : "○", path, method: :patch, params: { subtask: { done: !item.done? } }, aria: { label: "#{item.done? ? 'Reopen' : 'Complete'} #{item.title}" } %>
+        <%= form_with url: path, scope: :subtask, method: :patch, id: dom_id(item, :edit), data: { panel_form: "subtask" }, class: "checklist-title" do |form| %>
+          <%= label_tag dom_id(item, :title), "Checklist title for #{item.title}", class: "sr-only" %>
+          <%= form.text_field :title, id: dom_id(item, :title), value: @invalid_item&.id == item.id ? @invalid_item.title : item.title, required: true, maxlength: 140, aria: { label: "Checklist title for #{item.title}" } %>
+          <button aria-label="Save title for <%= item.title %>">Save</button>
+        <% end %>
+        <% %w[up down].each do |direction| %>
+          <%= button_to direction == "up" ? "↑" : "↓", move_studio_project_task_subtask_path(@studio, @project, @task, item, return_to: params[:return_to]), method: :patch, params: { direction: direction }, disabled: direction == "up" ? index.zero? : index == items.size - 1, aria: { label: "Move #{item.title} #{direction}" } %>
+        <% end %>
+        <%= button_to icon("trash"), path, method: :delete, aria: { label: "Delete #{item.title}" } %>
+      </li>
+    <% end %>
+  </ol>
+  <%= form_with url: studio_project_task_subtasks_path(@studio, @project, @task, return_to: params[:return_to]), scope: :subtask, id: "new-subtask", class: "checklist-title", data: { panel_form: "subtask" } do |form| %>
+    <%= label_tag "new-subtask-title", "New checklist item", class: "sr-only" %>
+    <%= form.text_field :title, id: "new-subtask-title", value: @invalid_item&.new_record? ? @invalid_item.title : nil, placeholder: "Checklist item", required: true, maxlength: 140, aria: { label: "New checklist item" } %>
+    <button>+ Add checklist item</button>
+  <% end %>
+</section>

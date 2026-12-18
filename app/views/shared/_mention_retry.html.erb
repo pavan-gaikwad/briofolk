@@ -1,0 +1,14 @@
+<%# @impl COLLABORATIVE_MENTIONS.compose %>
+<% record = @failed_record %>
+<% scope = record.is_a?(Settlement) && action_name == "settle" ? "settlement" : "" %>
+<%= form_with url: request.path, method: request.request_method.downcase, multipart: record.is_a?(Submission), class: "stack-form" do %>
+  <% %w[prerequisite deliverable_id submission_id outcome settlement_id].each do |key| %><%= hidden_field_tag key, params[key] if params[key].present? %><% end %>
+  <% if scope == "settlement" %><% %w[amount occurred_on request_key].each do |key| %><%= hidden_field_tag "settlement[#{key}]", params.dig(:settlement, key) %><% end %><% end %>
+  <% fields = record.is_a?(Settlement) ? [action_name == "reverse" ? "reversal_reason" : "reference"] : record.mention_fields %>
+  <% fields.each do |field| %>
+    <% name = field == "reversal_reason" ? "reason" : scope.present? ? "#{scope}[#{field}]" : field %>
+    <%= mention_input(record, field, name: name, label: field.humanize, references: scope.present? ? "#{scope}[mention_references]" : "mention_references") %>
+  <% end %>
+  <% if record.is_a?(Submission) %><p>Please attach the files or links again before retrying.</p><%= render "shared/upload_fields" %><% end %>
+  <%= submit_tag "Try again", class: "button primary" %>
+<% end %>

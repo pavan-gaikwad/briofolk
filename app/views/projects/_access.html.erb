@@ -1,0 +1,35 @@
+<% initials = ->(name) { name.to_s.split.filter_map(&:first).first(2).join.upcase } %>
+<% memberships = @project.project_memberships.includes(:user).order(:id) %>
+<% invited_ids = memberships.map(&:user_id) %>
+<% candidates = @studio.memberships.where.not(user_id: invited_ids).includes(:user).order(:id) %>
+<div id="project-members" popover class="members-popover" role="dialog" aria-label="Project members">
+  <div class="section-heading">
+    <h2>Members</h2>
+    <button type="button" class="text-button" popovertarget="project-members" popovertargetaction="hide">Close</button>
+  </div>
+  <ul class="member-rows">
+    <% memberships.each do |membership| %>
+      <% name = membership.user.name %>
+      <li>
+        <span class="avatar" aria-hidden="true"><%= initials.call(name) %></span>
+        <span class="member-name"><%= name %><%= " (you)" if membership.user_id == Current.user.id %></span>
+        <%= button_to "Remove", studio_project_project_membership_path(@studio, @project, membership), method: :delete, class: "text-button", form: { class: "member-remove" }, aria: { label: "Remove #{name}" } %>
+      </li>
+    <% end %>
+  </ul>
+  <% if candidates.any? %>
+    <p class="members-invite-label">Add a studio member</p>
+    <ul class="member-rows">
+      <% candidates.each do |membership| %>
+        <li>
+          <%= button_to studio_project_project_memberships_path(@studio, @project), class: "member-add", params: { user_id: membership.user_id }, form: { class: "member-add-form" } do %>
+            <span class="avatar" aria-hidden="true"><%= initials.call(membership.name) %></span>
+            <span><%= membership.name %></span>
+            <%= icon("plus") %>
+            <span class="sr-only">Add <%= membership.name %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>

@@ -1,0 +1,13 @@
+<% content_for :title, "New project" %>
+<div class="form-page workspace <%= @template ? 'creation-workspace' : 'narrow' %>">
+  <% if @template %>
+    <div class="creation-header"><h1>New project</h1></div>
+    <section class="creation-sheet">
+      <div class="selected-template"><div><%= icon("layout-grid") %><strong><%= @template.name %></strong></div><%= link_to "Change template", new_studio_project_path(@studio, parent_id: @project.parent_id) %></div>
+      <%= render "creation_form" %>
+    </section>
+  <% else %>
+    <div class="page-heading"><div><p class="section-label">New project</p><h1>What are you making?</h1></div></div>
+    <div class="template-grid"><% @templates.each do |template| %><article class="template-choice"><p class="section-label"><%= template.category %></p><h2><%= template.name %></h2><p class="muted"><%= template.description %></p><%= link_to "Use #{template.name}", new_studio_project_path(@studio, template_id: template.id, parent_id: @project.parent_id), class: "button secondary" %></article><% end %></div>
+  <% end %>
+</div>

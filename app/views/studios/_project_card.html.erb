@@ -1,0 +1,11 @@
+<%# @impl STUDIO_FOUNDATION.shell %>
+<article class="<%= local_assigns[:nested] ? 'project-child-pill' : 'project-card' %> compact-project" data-project-directory-target="item" data-search="<%= project.title.downcase %>">
+  <%= link_to [@studio, project], class: "card-link", aria: { label: project.title } do %>
+    <span class="project-monogram" aria-hidden="true"><%= icon(project.icon_name) %></span>
+    <span class="project-summary"><strong><%= project.title %></strong><span class="card-meta"><% mine, open = @project_task_counts.fetch(project.id) %><%= mine.positive? ? pluralize(mine, "task") + " for you" : pluralize(open, "open task") %><% if project.client %> · <%= project.client.name %><% end %><% if project.private? %> · Private<% end %></span></span>
+  <% end %>
+  <% favorite = @preferences[project.id]&.favorited? %><%= button_to icon("star"), favorite_studio_project_path(@studio, project), method: :patch, class: "row-action project-favorite #{'is-favorite' if favorite}", aria: { label: "Favorite #{project.title}", pressed: !!favorite } %>
+</article>
+<% project.children.visible_to(Current.user).sort_by(&:title).each do |child| %>
+  <%= render "project_card", project: child, nested: true %>
+<% end %>

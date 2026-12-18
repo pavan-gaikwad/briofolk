@@ -1,0 +1,14 @@
+<% content_for :title, "#{@project.title} · Tasks" %>
+<div class="workspace project-surface tasks-workspace" data-controller="task-panel" data-action="resize@window->task-panel#resizeTitle"><%= render "header" %>
+<div class="work-editor" data-controller="work-editor"><h2>Tasks</h2>
+  <p class="editor-status" data-work-editor-target="status" role="status" aria-live="polite"></p>
+  <div data-work-editor-target="failures" role="status"></div>
+  <%= render "work_editor" %>
+  <details class="work-secondary"><summary>Structure & milestones</summary>
+<div class="form-actions"><%= link_to "Add milestone", studio_project_new_work_item_path(@studio, @project, kind: "milestones") %><%= link_to "Add deliverable", studio_project_new_work_item_path(@studio, @project, kind: "deliverables") %></div>
+  <% children = @project.children.visible_to(Current.user).order(:title) %><section class="work-section"><div class="section-heading"><h2>Contained projects</h2><%= link_to icon_label("plus", "Add project"), new_studio_project_path(@studio, parent_id: @project.id), class: "button secondary" %></div><% if children.empty? %><p class="empty-copy">This project stands on its own for now.</p><% else %><ul class="work-list"><% children.each do |child| %><li><%= link_to child.title, [@studio, child] %><small><%= child.status.humanize %></small></li><% end %></ul><% end %></section>
+  <section class="work-section"><h2>Planned date history</h2><% if @project.plan_changes.empty? %><p class="empty-copy">Setting or changing a planned date leaves a record here.</p><% else %><ul class="history-list"><% @project.plan_changes.includes(:subject, :user).order(created_at: :desc, id: :desc).each do |change| %><li><strong><%= change.subject.title %> · <%= change.field == "starts_on" ? "Start date" : "Target date" %></strong><p><%= change.from_date&.to_fs(:long) || "No date" %> → <%= change.to_date&.to_fs(:long) || "No date" %></p><small><%= change.user.name %> · <%= change.created_at.strftime("%d %b %Y, %H:%M UTC") %></small></li><% end %></ul><% end %></section>
+</details>
+</div>
+  <%= render "task_panel" %>
+</div>

@@ -1,0 +1,27 @@
+<%# @impl WORKSPACE_SEARCH.query %>
+<div class="search-results">
+  <% if @search.invalid? %>
+    <p class="search-empty" role="alert">Search must be 200 characters or fewer.</p>
+  <% elsif @search.query.present? && @search.groups.empty? %>
+    <p class="search-empty">No matches</p>
+  <% else %>
+    <% @search.groups.each do |group| %>
+      <section class="search-group" aria-label="<%= search_group_label(group.key) %>">
+        <h2><%= search_group_label(group.key) %></h2>
+        <ul>
+          <% group.records.each do |record| %>
+            <% title, path, meta = search_hit(record) %>
+            <li>
+              <%= link_to path, class: "search-hit" do %>
+                <%= icon(record.is_a?(Artifact) ? artifact_icon(record) : search_group_icon(group.key)) %>
+                <span><%= title %></span>
+                <% if meta %><small><%= meta %></small><% end %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+        <% if group.remaining.positive? %><p class="search-more"><%= group.remaining %> more</p><% end %>
+      </section>
+    <% end %>
+  <% end %>
+</div>

@@ -1,0 +1,30 @@
+#!/usr/bin/env ruby
+require "fileutils"
+
+APP_ROOT = File.expand_path("..", __dir__)
+
+def system!(*args)
+  system(*args, exception: true)
+end
+
+FileUtils.chdir APP_ROOT do
+  # @impl STUDIO_FOUNDATION.startup
+  puts "== Installing dependencies =="
+  system! "bundle config set --local path vendor/bundle"
+  system("bundle check") || system!("bundle install")
+
+  puts "\n== Starting local database =="
+  system! "docker compose up -d --wait"
+
+  puts "\n== Preparing database =="
+  system! "bin/rails db:prepare db:seed"
+
+  puts "\n== Building styles =="
+  system! "bin/rails tailwindcss:build"
+
+  unless ARGV.include?("--skip-server")
+    puts "\n== Starting development server =="
+    STDOUT.flush # flush the output before exec(2) so that it displays
+    exec "bin/dev"
+  end
+end

@@ -1,0 +1,7 @@
+<section data-layout-card="<%= card['key'] %>" data-layout-span="<%= card['span'] %>" data-action="dragover->project-layout#allowDrop drop->project-layout#canvasDrop" class="card overview-decisions">
+<%= render "layout_handle", card: card %>
+  <% decisions = @project.decisions.where(status: "active").order(created_at: :desc, id: :desc) %>
+  <div class="overview-card-body"><h2>Decisions</h2><p><%= pluralize(decisions.count, "active decision") %></p>
+  <ul class="project-card-preview"><% decisions.limit(3).each do |decision| %><li><%= link_to decision.statement, [@studio, @project, decision] %></li><% end %></ul>
+  <%= link_to "Open decisions →", studio_project_decisions_path(@studio, @project) %></div>
+</section>

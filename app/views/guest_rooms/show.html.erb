@@ -1,0 +1,43 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<div class="workspace guest-workspace">
+  <header class="guest-welcome"><p class="section-label"><%= @engagement.project.studio.name %> / <%= @engagement.projects.map(&:title).join(" · ") %><% if @engagement.project.client %> · Client <%= @engagement.project.client.name %><% end %></p><h1><%= @engagement.role %></h1><p><%= @engagement.kind_description %></p><p>Welcome, <%= @engagement.person.name %> (<%= @engagement.person.email_address %>). Your work and your people, right here.</p><nav aria-label="Your room"><% if @client_items_visible %><a href="#guest-board">Message board</a><a href="#guest-shared-tasks">Shared tasks</a><a href="#guest-shared-files">Shared files</a><% end %><a href="#guest-chat">Conversation</a><a href="#guest-tasks">Your tasks</a><a href="#guest-work">Your work</a><a href="#guest-details">Brief & details</a></nav></header>
+  <%= render "client_items" if @client_items_visible %>
+  <div class="guest-room-grid">
+    <div id="guest-chat">
+      <nav class="guest-chat-tabs" aria-label="Conversations">
+        <%= link_to "Private conversation", guest_room_path, aria: { current: !@conversation.project_chat? ? "page" : nil } %>
+        <% @engagement.projects.each do |project| %><%= link_to "#{project.title} group chat", guest_room_path(chat_project_id: project.id), aria: { current: @conversation.project_chat? && @conversation.project_id == project.id ? "page" : nil } %><% end %>
+      </nav>
+      <%= render "conversations/chat", conversation: @conversation, updates_url: messages_guest_room_path(chat_project_id: params[:chat_project_id]), send_url: message_guest_room_path(chat_project_id: params[:chat_project_id]), audience: @conversation.project_chat? ? "Everyone with active access to this project." : "Just you and the #{ @engagement.project.studio.name } core team." %></div>
+    <aside class="guest-context">
+      <section id="guest-details" class="guest-brief"><p class="section-label">Your brief</p><%= formatted_mention_body(@engagement, "brief").presence || "The studio hasn’t added a brief yet. Say hello in the conversation to get started." %></section>
+      <section id="guest-tasks" class="work-section">
+        <h2>Your tasks</h2>
+        <% if @assigned_tasks.empty? %>
+          <p class="empty-copy">No tasks assigned to you.</p>
+        <% else %>
+          <ul class="work-list">
+            <% @assigned_tasks.each do |task| %>
+              <li>
+                <div>
+                  <h3><%= task.title %></h3>
+                  <% if @engagement.projects.size > 1 %><p class="section-label"><%= task.project.title %></p><% end %>
+                  <% if task.target_on %><small>Due <%= tag.time(l(task.target_on, format: :long), datetime: task.target_on.iso8601) %></small><% end %>
+                  <% if task.phase %><span class="task-phase-tag"><%= task.phase.title %></span><% end %>
+                  <span class="card-meta"><%= Task::STATUS_LABELS.fetch(task.status) %></span>
+                </div>
+                <% closed = Task::CLOSED_STATUSES.include?(task.status) %>
+                <%= button_to closed ? "Reopen" : "Mark done", task_guest_room_path(task_id: task.to_param),
+                      method: :patch, class: "button secondary", params: { status: closed ? "todo" : "done", lock_version: task.lock_version } %>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+      </section>
+      <section id="guest-work" class="work-section"><h2>Your deliverables</h2><% @engagement.deliverables.each do |deliverable| %><p class="section-label"><%= deliverable.project.title %></p><%= render "submissions/work", deliverable: deliverable %><% end %><% if @engagement.deliverables.empty? %><p class="empty-copy">Nothing to submit yet. The studio will share work here.</p><% end %></section>
+      <section class="work-section"><%= render "engagements/terms", engagement: @engagement %></section>
+      <% if @engagement.artifacts.any? %><section class="work-section"><h2>Shared references</h2><%= render "shared/artifacts", artifacts: @engagement.artifacts %></section><% end %>
+      <p class="guest-access-note">Access until <%= @engagement.access_until.to_fs(:long) %> UTC, unless the studio closes it sooner. You can return from another browser using an emailed sign-in link.</p>
+    </aside>
+  </div>
+</div>

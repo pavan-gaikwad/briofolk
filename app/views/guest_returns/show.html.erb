@@ -1,0 +1,7 @@
+<% content_for :title, "Enter your room" %>
+<section class="auth-card">
+  <h1><%= @link.engagement.role %></h1>
+  <p><%= @link.engagement.studio.name %> · <%= @link.engagement.project.title %></p>
+  <p>This sign-in link can be used once. Your access remains limited to the work shared with you.</p>
+  <%= button_to "Enter room", guest_return_path, method: :patch, params: { token: params[:token] }, class: "button primary" %>
+</section>

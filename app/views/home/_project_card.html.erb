@@ -1,0 +1,235 @@
+<%# Interactive Briofolk project management card + floating feature guide (revertable via _manifesto_letter.html.erb) %>
+<div class="landing-stage" data-controller="landing-card">
+  <aside class="pm-guide" aria-label="Interactive product guide">
+    <div class="pm-guide-main">
+      <div class="pm-guide-meta">
+        <span class="pm-guide-icon" aria-hidden="true"><%= icon("info-circle") %></span>
+        <span class="pm-guide-step-count" data-landing-card-target="guideCounter" aria-live="polite">1 / 5</span>
+        <strong class="pm-guide-heading" data-landing-card-target="guideTitle">Source-available project management for agencies</strong>
+      </div>
+      <p class="pm-guide-copy" data-landing-card-target="guideCopy">
+        Run core staff, freelancers, and clients in one <mark>source-available workspace</mark> with a built-in AI PM agent. Try a task below.
+      </p>
+    </div>
+    <div class="pm-guide-controls">
+      <button type="button" class="pm-guide-btn pm-guide-prev" aria-label="Previous guide step" data-action="landing-card#prevStep">‹</button>
+      <button type="button" class="pm-guide-btn pm-guide-next" data-landing-card-target="guideNext" data-action="landing-card#nextStep">Next</button>
+    </div>
+  </aside>
+
+  <article class="landing-letter landing-project-card" aria-labelledby="landing-title">
+    <header class="letter-head pm-head">
+      <div class="pm-brand-group">
+        <%= link_to root_path, class: "wordmark" do %><%= image_tag "/briofolk-mark.svg", class: "brand-mark", alt: "", width: 26, height: 26 %>briofolk<% end %>
+        <span class="pm-category-tag">Project management</span>
+      </div>
+      <nav aria-label="Public navigation">
+        <%= link_to "Sign in", new_session_path, class: "text-link letter-signin" %>
+      </nav>
+    </header>
+
+    <div class="letter-body pm-header">
+      <div class="pm-title-row">
+        <h1 id="landing-title" class="pm-project-name">
+          <span class="pm-project-icon" aria-hidden="true"><%= icon("folders") %></span>
+          <span>Briofolk</span>
+        </h1>
+        <div class="pm-meta-pills">
+          <span class="pm-status-pill">Active</span>
+          <span class="pm-progress-pill" data-landing-card-target="progress" aria-live="polite">1 / 4 done</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pm-door-bar" role="tablist" aria-label="Preview workspace perspective">
+      <button type="button" role="tab" aria-selected="true" class="pm-door-tab is-active" data-landing-card-target="doorTab" data-door="core" data-action="landing-card#switchDoor">
+        <%= icon("users") %> <span>Core<span class="pm-tab-suffix"> team</span></span>
+      </button>
+      <button type="button" role="tab" aria-selected="false" class="pm-door-tab" data-landing-card-target="doorTab" data-door="freelancer" data-action="landing-card#switchDoor">
+        <%= icon("sparkle") %> <span>Freelancer<span class="pm-tab-suffix"> door</span></span>
+      </button>
+      <button type="button" role="tab" aria-selected="false" class="pm-door-tab" data-landing-card-target="doorTab" data-door="client" data-action="landing-card#switchDoor">
+        <%= icon("lock") %> <span>Client<span class="pm-tab-suffix"> door</span></span>
+      </button>
+      <button type="button" role="tab" aria-selected="false" class="pm-door-tab" data-landing-card-target="doorTab" data-door="more" data-action="landing-card#switchDoor">
+        <%= icon("layout-grid") %> <span>More<span class="pm-tab-suffix"> features</span></span>
+      </button>
+    </div>
+
+    <div class="pm-panels">
+      <section class="pm-panel is-active" data-landing-card-target="panel" data-door="core" aria-label="Interactive project tasks">
+        <div class="pm-spotlight-zone is-spotlight" data-landing-card-target="spotlight" data-spotlight-step="0">
+          <ul class="pm-task-list" data-landing-card-target="taskList">
+            <li class="pm-task-row is-done" data-landing-card-target="taskItem">
+              <button type="button" class="pm-check" role="checkbox" aria-checked="true" aria-label="Toggle task: Lock project brief and milestone schedule" data-action="landing-card#toggleTask">
+                <span class="pm-check-box" aria-hidden="true"></span>
+              </button>
+              <span class="pm-task-title">Lock project brief and milestone schedule</span>
+              <button type="button" class="pm-assignee" title="Click to reassign" data-action="landing-card#cycleAssignee" data-assignee-index="0">You · Core</button>
+            </li>
+            <li class="pm-task-row" data-landing-card-target="taskItem">
+              <button type="button" class="pm-check" role="checkbox" aria-checked="false" aria-label="Toggle task: Deliver brand kit and homepage layouts" data-action="landing-card#toggleTask">
+                <span class="pm-check-box" aria-hidden="true"></span>
+              </button>
+              <span class="pm-task-title">Deliver brand kit and homepage layouts <span class="pm-inline-meta">Due Fri</span></span>
+              <button type="button" class="pm-assignee is-freelancer" title="Click to reassign" data-action="landing-card#cycleAssignee" data-assignee-index="1">Maya · Freelancer</button>
+            </li>
+            <li class="pm-task-row" data-landing-card-target="taskItem">
+              <button type="button" class="pm-check" role="checkbox" aria-checked="false" aria-label="Toggle task: Share launch deck for client sign-off" data-action="landing-card#toggleTask">
+                <span class="pm-check-box" aria-hidden="true"></span>
+              </button>
+              <span class="pm-task-title">Share launch deck for client sign-off</span>
+              <button type="button" class="pm-assignee is-client" title="Click to reassign" data-action="landing-card#cycleAssignee" data-assignee-index="2">Acme · Client</button>
+            </li>
+            <li class="pm-task-row" data-landing-card-target="taskItem">
+              <button type="button" class="pm-check" role="checkbox" aria-checked="false" aria-label="Toggle task: Confirm illustrator fee and studio margin" data-action="landing-card#toggleTask">
+                <span class="pm-check-box" aria-hidden="true"></span>
+              </button>
+              <span class="pm-task-title">Confirm illustrator fee and studio margin</span>
+              <button type="button" class="pm-assignee" title="Click to reassign" data-action="landing-card#cycleAssignee" data-assignee-index="3">Sam · Core</button>
+            </li>
+          </ul>
+
+          <form class="pm-add-form" data-action="submit->landing-card#addTask">
+            <label for="landing-add-task" class="sr-only">Add a sample task</label>
+            <input id="landing-add-task" name="sample_task" type="text" class="pm-add-input" placeholder="+ Add a task and press Enter" maxlength="90" data-landing-card-target="newTaskInput">
+            <button type="submit" class="pm-add-submit">Add</button>
+          </form>
+        </div>
+
+        <div class="pm-pulse-strip pm-spotlight-zone" data-landing-card-target="spotlight" data-spotlight-step="3">
+          <span><%= icon("wallet") %><span>Budget <strong>$18,000</strong> · Fees <strong>$6,400</strong> · Margin <strong>$11,600</strong></span></span>
+          <span class="pm-privacy-note"><%= icon("lock") %><span>Hidden from guests</span></span>
+        </div>
+      </section>
+
+      <section class="pm-panel" data-landing-card-target="panel" data-door="freelancer" aria-hidden="true" inert aria-label="Freelancer private door preview">
+        <div class="pm-door-header">
+          <span class="pm-door-identity">Maya · Freelancer door</span>
+          <span class="pm-door-badge">Private link · $0/guest</span>
+        </div>
+        <div class="pm-spotlight-zone pm-door-body" data-landing-card-target="spotlight" data-spotlight-step="1">
+          <ul class="pm-task-list">
+            <li class="pm-task-row is-done">
+              <button type="button" class="pm-check" role="checkbox" aria-checked="true" aria-label="Toggle freelancer deliverable: Review brand brief and visual references" data-action="landing-card#toggleGuestTask">
+                <span class="pm-check-box" aria-hidden="true"></span>
+              </button>
+              <span class="pm-task-title">Review brand brief and visual references</span>
+              <span class="pm-static-pill">Shared file</span>
+            </li>
+            <li class="pm-task-row">
+              <button type="button" class="pm-check" role="checkbox" aria-checked="false" aria-label="Toggle freelancer deliverable: Deliver brand kit and homepage layouts" data-action="landing-card#toggleGuestTask">
+                <span class="pm-check-box" aria-hidden="true"></span>
+              </button>
+              <span class="pm-task-title">Deliver brand kit and homepage layouts <span class="pm-inline-meta">Due Fri</span></span>
+              <span class="pm-static-pill is-freelancer">Assigned</span>
+            </li>
+            <li class="pm-task-row">
+              <button type="button" class="pm-check" role="checkbox" aria-checked="false" aria-label="Toggle freelancer deliverable: Export SVG icons and handoff notes" data-action="landing-card#toggleGuestTask">
+                <span class="pm-check-box" aria-hidden="true"></span>
+              </button>
+              <span class="pm-task-title">Export SVG icons and handoff notes</span>
+              <span class="pm-static-pill is-freelancer">Assigned</span>
+            </li>
+          </ul>
+          <div class="pm-pulse-strip">
+            <span><%= icon("wallet") %><span>Agreed fee <strong>$2,400</strong> · Due on approval</span></span>
+            <span class="pm-privacy-note"><%= icon("lock") %><span>Studio budget hidden</span></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="pm-panel" data-landing-card-target="panel" data-door="client" aria-hidden="true" inert aria-label="Client approval door preview">
+        <div class="pm-door-header">
+          <span class="pm-door-identity">Acme Co. · Client door</span>
+          <span class="pm-door-badge">Review link · $0/guest</span>
+        </div>
+        <div class="pm-spotlight-zone pm-door-body" data-landing-card-target="spotlight" data-spotlight-step="2">
+          <div class="pm-approval-card">
+            <div>
+              <p class="pm-approval-title">Launch deck, v2</p>
+              <p class="pm-approval-sub" data-landing-card-target="approvalStatus">Ready for your review</p>
+            </div>
+            <button type="button" class="pm-approve-btn" data-landing-card-target="approveButton" data-action="landing-card#toggleApproval">
+              Approve
+            </button>
+          </div>
+          <div class="pm-approval-card pm-approval-past">
+            <div>
+              <p class="pm-approval-title">Brand positioning and palette</p>
+              <p class="pm-approval-sub">Approved and logged as a decision</p>
+            </div>
+            <span class="pm-approved-tag">Approved</span>
+          </div>
+          <div class="pm-pulse-strip">
+            <span><%= icon("list-check") %><span>Every approval logs a permanent decision</span></span>
+            <span class="pm-privacy-note"><%= icon("lock") %><span>Freelancer fees hidden</span></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="pm-panel" data-landing-card-target="panel" data-door="more" aria-hidden="true" inert aria-label="More included studio features">
+        <div class="pm-door-header">
+          <span class="pm-door-identity">Included in every studio</span>
+          <span class="pm-door-badge">Source-available · FSL-1.1</span>
+        </div>
+        <div class="pm-spotlight-zone pm-door-body" data-landing-card-target="spotlight" data-spotlight-step="4">
+          <ul class="pm-feature-grid">
+            <li class="pm-feature-item">
+              <span class="pm-feature-icon" aria-hidden="true"><%= icon("folders") %></span>
+              <div>
+                <strong>Reusable templates</strong>
+                <p>Launch repeat client work from saved milestones and task lists.</p>
+              </div>
+            </li>
+            <li class="pm-feature-item">
+              <span class="pm-feature-icon" aria-hidden="true"><%= icon("activity") %></span>
+              <div>
+                <strong>Task dependencies</strong>
+                <p>Link blocking work and flag downstream schedule impact.</p>
+              </div>
+            </li>
+            <li class="pm-feature-item">
+              <span class="pm-feature-icon" aria-hidden="true"><%= icon("messages") %></span>
+              <div>
+                <strong>Scoped chat and @mentions</strong>
+                <p>Keep feedback on the task and turn key calls into logged decisions.</p>
+              </div>
+            </li>
+            <li class="pm-feature-item">
+              <span class="pm-feature-icon" aria-hidden="true"><%= icon("lock") %></span>
+              <div>
+                <strong>Private projects</strong>
+                <p>Limit pitches, retainers, or internal ops to selected core staff.</p>
+              </div>
+            </li>
+            <li class="pm-feature-item">
+              <span class="pm-feature-icon" aria-hidden="true"><%= icon("users") %></span>
+              <div>
+                <strong>Clients and people directory</strong>
+                <p>Track repeat clients, contacts, and freelancers across projects.</p>
+              </div>
+            </li>
+            <li class="pm-feature-item">
+              <span class="pm-feature-icon" aria-hidden="true"><%= icon("file-text") %></span>
+              <div>
+                <strong>Files and studio search</strong>
+                <p>Store briefs, decks, audio, and video beside tasks with instant search.</p>
+              </div>
+            </li>
+          </ul>
+          <div class="pm-pulse-strip">
+            <span><%= icon("sparkle") %><span>Built-in voice + text <strong>AI Project Manager Agent</strong></span></span>
+            <span class="pm-privacy-note"><%= icon("lock") %><span>Permission-scoped · BYOK</span></span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="letter-actions pm-actions">
+      <%= link_to "Self-host on GitHub", briofolk_github_url, class: "button primary", target: "_blank", rel: "noopener noreferrer" %>
+      <%= link_to "Hosted & Setup", pricing_path, class: "button secondary" %>
+      <%= link_to "Get in touch", briofolk_contact_mailto, class: "text-link pm-contact-link" %>
+    </footer>
+  </article>
+</div>

@@ -1,0 +1,20 @@
+<%# @impl PROJECT_WORK.structure %>
+      <li data-controller="inline-task" data-task-id="<%= task.id %>" data-state="<%= task.status %>">
+        <%= button_to(content_tag(:span, "", class: "task-check-ring", aria: { hidden: true }), studio_project_work_item_path(@studio, task.project, kind: "tasks", id: task.id), method: :patch, params: { return_to: return_to, work_item: { status: Task::CLOSED_STATUSES.include?(task.status) ? "todo" : "done", lock_version: task.lock_version } }, class: "task-check", aria: { label: "#{Task::CLOSED_STATUSES.include?(task.status) ? 'Reopen' : 'Complete'} #{task.title}" }) %>
+        <div class="studio-task-copy"><%= link_to task.title, studio_project_task_path(@studio, task.project, task, return_to: return_to), class: "task-title-text", data: { inline_task_target: "link", turbo_frame: "task_details", action: "click->task-panel#open" } %>
+          <% if task.visible_to_clients? %><span class="client-visibility-badge">Visible to client</span><% end %>
+          <%= form_with url: studio_project_work_item_path(@studio, task.project, kind: "tasks", id: task.id), method: :patch, html: { hidden: true }, data: { inline_task_target: "form", action: "keydown->inline-task#key" } do |form| %>
+            <%= hidden_field_tag :return_to, return_to %><%= hidden_field_tag "work_item[lock_version]", task.lock_version %><%= render "shared/mention_field", form: form, record: task, scope: "work_item", field: :title, label: "Task title", control: :text_field, options: { id: "inline-task-#{task.id}", required: true, maxlength: 140, aria: { label: "Task title" }, data: { inline_task_target: "input" } } %>
+          <% end %>
+        </div>
+        <%= form_with url: studio_project_work_item_path(@studio, task.project, kind: "tasks", id: task.id), method: :patch, class: "daily-task-controls", data: { controller: "live-filter", action: "change->live-filter#submit" } do |form| %>
+          <%= hidden_field_tag :return_to, return_to %><%= hidden_field_tag "work_item[lock_version]", task.lock_version %>
+          <label class="task-assignee task-assignee-button compact-control <%= 'is-unset' unless task.assignee %>" title="<%= task.assignee&.studio_name || 'Unassigned' %>"><span class="sr-only">Assigned to</span><%= render "shared/task_assignee", task: task %><%= select_tag "work_item[assignee_id]", options_for_select(task.project.assignable_people.map { |person| [person.studio_name, person.id] }, task.assignee_id), include_blank: "Unassigned", id: nil, aria: { label: "Assigned to" } %></label>
+          <label class="task-due compact-control <%= task.target_on ? 'has-date' : 'is-unset' %> <%= 'overdue' if task.target_on && task.target_on < @studio.today && !Task::CLOSED_STATUSES.include?(task.status) %>"><span class="sr-only">Due date</span><span class="compact-control-display"><%= icon("calendar") %><%= task.target_on&.strftime("%d %b") %></span><%= date_field_tag "work_item[target_on]", task.target_on, id: nil, aria: { label: "Due date" } %></label>
+          <%= render "shared/task_comments_button", task: task %>
+        <div class="task-side-tags"><%= link_to studio_project_path(@studio, task.project), class: "task-phase-tag" do %><span class="task-tag-pill"><%= task.project.title %></span><% end %><% if task.phase %><%= link_to work_studio_project_path(@studio, task.project), class: "task-phase-tag" do %><span class="task-tag-pill"><%= task.phase.title %></span><% end %><% end %></div>
+          <label class="task-state"><span class="sr-only">Task status</span><span aria-hidden="true"><%= Task::STATUS_LABELS.fetch(task.status) %></span><%= select_tag "work_item[status]", options_for_select(Task::STATUS_LABELS.map { |value, label| [label, value] }, task.status), id: nil, aria: { label: "Task status" } %></label>
+          <%= form.submit "Save task", class: "filter-fallback button secondary" %>
+        <% end %>
+        <button type="button" class="row-action" data-action="inline-task#edit" aria-label="Edit <%= task.title %>"><%= icon("pencil") %></button>
+      </li>

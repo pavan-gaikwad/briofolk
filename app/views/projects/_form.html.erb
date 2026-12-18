@@ -1,0 +1,27 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<%= render "shared/errors", records: @project %>
+<%= form_with model: [@studio, @project], class: "stack-form" do |form| %>
+  <%= form.hidden_field :lock_version %>
+  <div class="field"><%= render "shared/mention_field", form: form, field: :title, label: "Project name", label_class: nil, control: :text_field, options: { required: true, maxlength: 140, autofocus: true } %></div>
+  <%= render "projects/icon_picker", form: form %>
+  <% client_choices = @studio.clients.active.or(@studio.clients.where(id: @project.client_id)).order(:name) %><div class="field"><%= form.label :client_id, "Client" %><%= form.collection_select :client_id, client_choices, :id, :name, { include_blank: "No client" } %><small>Optional. Contacts are not invited.</small></div>
+  <div class="field"><%= form.label :budget_amount, "Overall budget (#{@studio.currency})" %><%= form.number_field :budget_amount, min: 0, max: "9999999999.99", step: "0.01", placeholder: "Optional" %><small>Your spending limit for this project, separate from planned expenses.</small></div>
+  <div class="field"><%= render "shared/mention_field", form: form, field: :mission, label: "Mission", label_class: nil, control: :text_area, options: { rows: 3, maxlength: 4000, placeholder: "What are we making, and why does it matter?" } %></div>
+<details class="creation-option" <%= 'open' if @project.persisted? || @project.errors.any? %>><summary><span>Goals & dates</span></summary><div class="option-fields">
+  <div class="field"><%= render "shared/mention_field", form: form, field: :done_when_text, label: "Done when", label_class: nil, control: :text_area, options: { rows: 3, aria: { describedby: "criteria-help" } } %><small id="criteria-help">One clear outcome per line. Up to 20; check them off on Home.</small></div>
+  <div class="form-columns"><div class="field"><%= form.label :target_on, "Target date" %><%= form.date_field :target_on %></div><div class="field"><%= form.label :status, "Project state" %><%= form.select :status, Project::STATUSES.map { |state| [state.humanize, state] } %></div></div>
+
+</div></details>
+<details class="creation-option" <%= 'open' if @project.parent_id.present? || @project.tags.any? || @project.errors.any? %>><summary><span>Project setup</span></summary><div class="option-fields">
+  <%= form.hidden_field :visibility %>
+  <div class="field"><%= form.label :parent_id, "Parent project" %><%= form.collection_select :parent_id, @studio.projects.visible_to(Current.user).where.not(id: @project.id).order(:title), :id, :title, include_blank: "Standalone project" %></div>
+  <div class="field"><%= form.label :tags_text, "Tags" %><%= form.text_field :tags_text %><small>Comma-separated, up to 10.</small></div>
+  <div class="field"><div class="check-row"><%= form.check_box :release_managed_by_parent %><%= form.label :release_managed_by_parent, "Parent manages release" %></div><small>Requires a parent. Existing work stays intact; release phases are omitted only on creation.</small></div>
+
+</div></details>
+<% if @project.context.fetch("fields", []).any? %><details class="creation-option" <%= 'open' if @project.context.fetch("values", {}).values.any?(&:present?) || @project.errors.any? %>><summary><span>Project details</span></summary><div class="option-fields">
+  <% @project.context.fetch("fields", []).each_with_index do |label, index| %><div class="field"><%= label_tag "project_field_#{index}", label %><%= mention_input(@project, "context:#{label}", name: "field_values[#{label}]", label: label, references: "project[mention_references]", id: "project_field_#{index}", rows: 2, maxlength: 2000) %></div><% end %>
+
+</div></details><% end %>
+  <div class="form-actions"><%= form.submit "Save project", class: "button primary" %><%= link_to "Cancel", studio_project_path(@studio, @project) %></div>
+<% end %>

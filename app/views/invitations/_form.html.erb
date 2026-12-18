@@ -1,0 +1,6 @@
+<% invitation = local_assigns.fetch(:invitation, @invitation) %>
+<%= render "shared/errors", records: invitation %>
+<%= form_with model: invitation, url: studio_invitations_path(@studio), method: :post, class: "stack-form" do |form| %>
+  <div class="field"><%= form.label :email_address, "Collaborator's email" %><%= form.email_field :email_address, required: true, maxlength: 254, placeholder: "name@example.com", autocomplete: "email" %></div>
+  <%= form.submit "Invite collaborator", class: "button primary" %>
+<% end %>

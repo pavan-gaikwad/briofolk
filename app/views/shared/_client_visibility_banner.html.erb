@@ -1,0 +1,4 @@
+<div class="client-visibility-banner">
+  <span class="client-visibility-badge">Visible to client</span>
+  <% if item.project.studio.client_item_visibility_enabled? %>Clients can see comments on this <%= item.is_a?(Task) ? "task" : "post" %>.<% end %>
+</div>

@@ -1,0 +1,22 @@
+<% compact = local_assigns.fetch(:compact, false) %>
+<div class="<%= "file-composer-compact" if compact %>" data-controller="file-composer" data-max-attachments="<%= Artifact::MAX_ATTACHMENTS %>" data-max-bytes="<%= Artifact::MAX_BYTES %>">
+<div class="file-drop">
+  <%= label_tag input_id, "Files", class: "sr-only" %>
+  <%= file_field_tag "files[]", id: input_id, multiple: true, accept: Artifact::ACCEPT, data: { file_composer_target: "input", action: "change->file-composer#list dragenter->file-composer#over dragover->file-composer#over dragleave->file-composer#leave drop->file-composer#leave" } %>
+  <div class="file-drop-prompt" data-file-composer-target="prompt">
+    <%= icon("file-text") %>
+    <p><strong>Drop files here</strong><span>or browse</span></p>
+  </div>
+  <ul class="file-drop-list" data-file-composer-target="list" hidden></ul>
+</div>
+<% unless compact %><p class="file-composer-note">Up to <%= Artifact::MAX_ATTACHMENTS %> files or links. <%= number_to_human_size(Artifact::MAX_BYTES) %> each. Documents, spreadsheets, presentations, images, design sources, lossless audio, video, or ZIP.</p><% end %>
+<div class="field">
+  <%= label_tag :links, "HTTPS links", class: ("sr-only" if compact) %>
+  <% if compact %>
+    <%= text_field_tag :links, nil, placeholder: "Paste https:// link…" %>
+  <% else %>
+  <%= text_area_tag :links, nil, rows: local_assigns.fetch(:rows, 3), placeholder: "One https:// link per line" %>
+  <% end %>
+</div>
+<%= render "shared/upload_progress" %>
+</div>

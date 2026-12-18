@@ -1,0 +1,68 @@
+name: Bug Report
+description: Report a reproducible bug in an unmodified Briofolk self-hosted installation.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please note that GitHub Issues are for **reproducible application bugs only**.
+        For server configuration help, reverse-proxy questions, or feature ideas, please use [GitHub Discussions](https://github.com/pavan-gaikwad/briofolk/discussions).
+        For security vulnerabilities, do **not** open a public issue—see [SECURITY.md](https://github.com/pavan-gaikwad/briofolk/blob/main/SECURITY.md).
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Pre-flight checklist
+      options:
+        - label: I am running the unmodified `compose.selfhost.yaml` stack (not a custom fork or third-party panel)
+          required: true
+        - label: I have searched existing Issues and Discussions to confirm this is a reproducible bug and not a server setup question
+          required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Docker & OS version
+      description: Output of `uname -a`, `docker --version`, and `docker compose version`.
+      placeholder: "Ubuntu 24.04 LTS, Docker 27.5.1, Docker Compose v2.32.4"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Briofolk version or commit SHA
+      description: Release tag (e.g., `v1.0.0`) or `git rev-parse --short HEAD`.
+      placeholder: "v1.0.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Clear, numbered steps to reproduce the issue on a fresh or standard studio.
+      placeholder: |
+        1. Open a project as a core member
+        2. Click '...'
+        3. Observe error...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected vs. actual behavior
+      description: What did you expect to happen, and what happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Paste relevant output from `docker compose -f compose.selfhost.yaml logs app`. Redact all secrets, API keys, and personal emails.
+      render: shell
+    validations:
+      required: false

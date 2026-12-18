@@ -1,0 +1,12 @@
+<%# @impl PROJECT_WORK.templates %>
+<fieldset class="project-icon-picker">
+  <legend>Project icon</legend>
+  <div class="project-icon-options">
+    <% Project::ICONS.each do |key, label| %>
+      <%= form.label :icon, value: key, class: "project-icon-choice", title: label do %>
+        <%= form.radio_button :icon, key, checked: form.object.icon_name == key, class: "sr-only", aria: { label: label } %>
+        <span class="project-icon-option"><%= icon(key) %></span>
+      <% end %>
+    <% end %>
+  </div>
+</fieldset>

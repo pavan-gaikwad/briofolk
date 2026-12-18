@@ -1,0 +1,17 @@
+<%= render "shared/errors", records: @studio %>
+<%= form_with model: @studio, class: "stack-form" do |form| %>
+  <div class="field"><%= form.label :name, "Studio name" %><%= form.text_field :name, required: true, maxlength: 100 %></div>
+  <div class="field"><%= form.label :currency, "Studio currency" %><%= form.select :currency, Studio::CURRENCIES %><small>Fixed after a project budget, money record or engagement.</small></div>
+  <div class="field"><%= form.label :time_zone, "Studio calendar time zone" %><%= form.time_zone_select :time_zone %><small>Used for Now and money dates.</small></div>
+  <% if @studio.new_record? %><div class="field"><%= label_tag :studio_email, "Your email for this studio" %><%= email_field_tag :studio_email, params[:studio_email], maxlength: 254, placeholder: Current.user.email_address %><small>Optional. We'll send a verification link. Your login stays the same.</small></div><% end %>
+  <% if @studio.persisted? %>
+    <div class="field"><label><%= form.check_box :pm_assistant_enabled %> Enable Briofolk PM Assistant</label>
+      <small>Core team members share <%= @studio.pm_assistant_monthly_limit %> turns per month. The server asks for confirmation before destructive or client-visible changes.</small>
+      <% unless PmAgent.configured? %><small>The server API key still needs to be configured before the assistant is available.</small><% end %>
+    </div>
+    <div class="field"><label><%= form.check_box :client_item_visibility_enabled %> Allow client-visible items</label>
+      <small>When enabled, core team members can mark new Tasks, Message Board posts, and Project Files as visible to active client reviewers at creation time. Turning this off immediately hides client-visible items from client Guest Rooms.</small>
+    </div>
+  <% end %>
+  <%= form.submit(@studio.persisted? ? "Save changes" : "Create studio", class: "button primary") %>
+<% end %>

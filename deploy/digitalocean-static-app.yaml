@@ -1,0 +1,31 @@
+# DigitalOcean App Platform Starter Static Site ($0/mo) for briofolk.com.
+# Serves pre-built static files from /site with zero build step.
+# The DNS zone briofolk.com is already managed in DigitalOcean DNS.
+#
+# Deploy:
+#   doctl apps create --spec deploy/digitalocean-static-app.yaml
+#
+# Update an existing app:
+#   doctl apps update <APP_ID> --spec deploy/digitalocean-static-app.yaml
+
+name: briofolk-site
+region: blr
+
+domains:
+  - domain: briofolk.com
+    type: PRIMARY
+    zone: briofolk.com
+  - domain: www.briofolk.com
+    type: ALIAS
+    zone: briofolk.com
+
+static_sites:
+  - name: web
+    github:
+      repo: pavan-gaikwad/briofolk
+      branch: main
+      deploy_on_push: true
+    source_dir: /site
+    output_dir: /
+    index_document: index.html
+    error_document: 404.html

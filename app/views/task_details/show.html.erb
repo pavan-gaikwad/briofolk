@@ -1,0 +1,85 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<% content_for :title, "#{@task.title} · Task" %>
+<% unless turbo_frame_request? %>
+  <div class="workspace project-surface task-page">
+    <div class="task-page-column">
+      <%= link_to studio_project_path(@studio, @project), class: "task-back" do %>
+        <span class="task-back-mark" aria-hidden="true">←</span>
+        <span>Back to <%= @project.title %></span>
+      <% end %>
+<% end %>
+<%= turbo_frame_tag "task_details" do %>
+  <% artifacts = @task.artifacts.with_attached_file.order(:created_at, :id) %>
+  <% comments = @task.comments.includes(:user, engagement: :person).order(created_at: :desc, id: :desc) %>
+  <% checklist = @task.subtasks.reload.to_a %>
+  <nav class="panel-jump-links" aria-label="Task sections">
+    <button type="button" data-action="task-panel#jump" data-section="task-overview">Overview</button>
+    <button type="button" data-action="task-panel#jump" data-section="task-subtasks-heading">Checklist <span><%= checklist.count(&:done?) %>/<%= checklist.size %></span></button>
+    <button type="button" data-action="task-panel#jump" data-section="task-attachments-heading">Files <span><%= artifacts.size %></span></button>
+    <button type="button" data-action="task-panel#jump" data-section="task-comments-heading">Comments <span><%= comments.size %></span></button>
+  </nav>
+  <div class="task-panel-content task-document" data-focus-project-id="<%= @project.public_id %>" data-focus-project-label="<%= @project.title %>" data-focus-task-id="<%= @task.public_id %>" data-focus-task-label="<%= @task.title %>" data-saved-message="<%= @saved_message %>">
+    <div id="task-overview" tabindex="-1"></div>
+    <% if @error_message %><p class="panel-message overdue" role="alert" tabindex="-1"><%= @error_message %></p><% end %>
+    <% if @saved_message %><p class="panel-message panel-inline-success" role="status"><%= @saved_message %></p><% end %>
+    <% if @task.visible_to_clients? %><span class="client-visibility-badge">Visible to client</span><% end %>
+    <%= form_with model: @task, url: studio_project_task_path(@studio, @project, @task, return_to: params[:return_to]), class: "task-details-form", id: "task-details-form", data: { panel_form: "details" } do |form| %>
+      <%= form.hidden_field :lock_version %>
+      <%= render "shared/mention_field", form: form, field: :title, label: "Task name", options: { rows: 1, required: true, maxlength: 140, class: "panel-task-title", data: { action: "input->task-panel#resizeTitle" } } %>
+      <div class="task-panel-properties task-meta">
+        <div class="panel-property"><%= form.label :status do %><%= icon("list-check") %><span class="sr-only">Status</span><% end %><%= form.select :status, Task::STATUS_LABELS.map { |value, label| [label, value] } %></div>
+        <div class="panel-property"><%= form.label :assignee_id do %><%= icon("user") %><span class="sr-only">Assignee</span><% end %><%= form.select :assignee_id, @project.assignable_people.map { |person| [person.studio_name, person.id] }, include_blank: "Unassigned" %></div>
+        <div class="panel-property"><%= form.label :target_on do %><%= icon("calendar") %><span class="sr-only">Due date</span><% end %><%= form.date_field :target_on %></div>
+        <div class="panel-property"><%= form.label :phase_id do %><%= icon("folders") %><span class="sr-only">Phase</span><% end %><%= form.collection_select :phase_id, @project.phases, :id, :title, include_blank: "No phase" %></div>
+      </div>
+      <%= render "shared/mention_field", form: form, field: :description, label: "Description", label_class: nil, options: { rows: 3, maxlength: 10000 } %>
+      <div class="panel-form-footer"><%= form.submit "Save details", class: "button secondary" %></div>
+    <% end %>
+
+    <%= render "task_details/checklist", items: checklist %>
+    <section class="task-panel-section" aria-labelledby="task-attachments-heading">
+      <h3 id="task-attachments-heading" tabindex="-1">Files</h3>
+      <ul class="file-rows">
+        <% artifacts.each do |artifact| %>
+          <li><span class="file-type-icon"><%= icon(artifact_icon(artifact)) %></span><div class="file-copy">
+            <% if artifact.file.attached? %><%= link_to artifact.label, artifact_path(artifact), data: { turbo: false }, title: artifact.label %><small><%= number_to_human_size artifact.file.byte_size %></small><% else %><%= link_to artifact.label, artifact.url, target: "_blank", rel: "noopener noreferrer", title: artifact.label %><small><%= URI.parse(artifact.url).host %></small><% end %>
+            </div>
+            <%= artifact_preview_link(artifact) %>
+            <%= button_to detach_studio_project_task_path(@studio, @project, @task, artifact_id: artifact.id, return_to: params[:return_to]), method: :delete, class: "row-action row-remove", aria: { label: "Remove #{artifact.label}" }, data: { turbo_confirm: "Remove this attachment?" } do %><%= icon("trash") %><% end %>
+          </li>
+        <% end %>
+      </ul>
+      <div class="task-attach-form">
+        <%= form_with url: attach_studio_project_task_path(@studio, @project, @task, return_to: params[:return_to]), multipart: true, class: "task-attach-fields", data: { panel_form: "attachments" } do %>
+          <%= render "shared/file_drop", input_id: "task-artifact-files", compact: true %>
+          <div class="file-composer-actions"><%= submit_tag "Attach to task", class: "button secondary" %></div>
+        <% end %>
+      </div>
+    </section>
+    <section class="task-panel-section" aria-labelledby="task-comments-heading">
+      <h3 id="task-comments-heading" tabindex="-1">Comments</h3>
+      <%= render "shared/client_visibility_banner", item: @task if @task.visible_to_clients? %>
+      <%= form_with model: @comment || @task.comments.new(project: @project), url: comment_studio_project_task_path(@studio, @project, @task, return_to: params[:return_to]), class: "comment-composer", data: { panel_form: "comment" } do |form| %>
+        <%= render "shared/mention_field", form: form %>
+        <div class="comment-composer-footer"><span class="comment-composer-hint"><% unless @task.visible_to_clients? %><span class="panel-audience">Core team only</span><% end %><span class="panel-shortcut"><kbd>⌘</kbd><span class="sr-only">or Ctrl, then</span><kbd>Enter</kbd></span></span><%= form.submit "Post comment", class: "button primary" %></div>
+      <% end %>
+      <ol class="comment-list">
+        <% comments.each do |comment| %>
+          <li id="comment-<%= comment.id %>"><span class="comment-avatar" aria-hidden="true"><%= comment.author_name.split.map(&:first).first(2).join.upcase %></span><div><div class="comment-meta"><strong><%= comment.author_name %></strong><% if comment.engagement_id %><span class="client-author-badge">Client</span><% end %><time datetime="<%= comment.created_at.iso8601 %>"><%= time_ago_in_words(comment.created_at) %> ago</time></div><div class="comment-body"><%= formatted_mention_body(comment) %></div></div></li>
+        <% end %>
+      </ol>
+    </section>
+    <footer class="panel-form-footer">    <%= button_to icon_label("trash", "Delete task"), studio_project_work_item_path(@studio, @project, kind: "tasks", id: @task.id), method: :delete, params: { return_to: params[:return_to] }, aria: { label: "Delete #{@task.title}" }, form: { data: { turbo_frame: "_top" } }, class: "text-button" %>
+    <%= link_to "Dependencies and history", studio_project_edit_work_item_path(@studio, @project, kind: "tasks", id: @task.to_param), data: { turbo_frame: "_top" }, class: "thread-back" %></footer>
+  </div>
+  <% if @saved_message %>
+    <% @task_subtask_summaries = Task.subtask_summaries_for([@task]) %>
+    <%= turbo_stream.replace "task-row-#{@task.id}" do %><%= render "projects/task_row", task: @task, panel_save: true, phases: @project.phases.to_a, assignee_options: @project.assignable_people.map { |person| [person.studio_name, person.id] } %><% end %>
+    <%= turbo_stream.replace "tasks" do %><%= render "projects/home_work_card", key: "tasks", title: "Tasks", items: @project.home_tasks %><% end %>
+    <%= turbo_stream.replace "overdue" do %><%= render "projects/home_work_card", key: "overdue", title: "Overdue", items: @project.home_overdue(@studio.today) %><% end %>
+  <% end %>
+<% end %>
+<% unless turbo_frame_request? %>
+    </div>
+  </div>
+<% end %>

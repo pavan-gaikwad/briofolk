@@ -1,0 +1,2 @@
+<% content_for :title, "Add #{@kind.singularize}" %>
+<div class="form-page workspace narrow form-workspace"><nav class="breadcrumbs" aria-label="Project navigation"><%= link_to @project.title, work_studio_project_path(@studio, @project) %><span aria-hidden="true">/</span><span>New <%= @kind.singularize %></span></nav><h1>Add <%= @kind.singularize %>.</h1><section class="creation-sheet"><%= render "form" %></section></div>

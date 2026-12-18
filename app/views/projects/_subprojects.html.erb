@@ -1,0 +1,35 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<%# @impl REUSABLE_WORK.nesting %>
+<% enabled = params[:subprojects] == "yes" %>
+<% recipes = params[:children].respond_to?(:values) ? params[:children].values.filter_map { |row| row.to_unsafe_h if row.respond_to?(:to_unsafe_h) } : @template.child_recipes %>
+<% templates = ::Template.available_to(@studio).order(:name).to_a; blank_id = templates.find { |template| template.key == "blank" }&.id %>
+<section class="subprojects" data-controller="subprojects">
+  <div class="subprojects-heading"><h3 id="subprojects-question">Does this project need sub-projects?</h3><button type="button" class="icon-button" popovertarget="subprojects-info" aria-label="About sub-projects" title="About sub-projects"><%= icon("info-circle") %></button></div>
+  <div id="subprojects-info" class="team-popover" popover role="dialog" aria-labelledby="subprojects-info-title">
+    <div class="section-heading"><h3 id="subprojects-info-title">When to use sub-projects</h3><button type="button" class="text-button" popovertarget="subprojects-info" popovertargetaction="hide">Close</button></div>
+    <p>Sub-projects are separate projects grouped under this one, each with its own Mission, work, conversations and money records.</p>
+    <p>Use them for pieces that need their own plan: songs in an album, episodes in a series, or separate client deliverables.</p>
+    <p>If you only need steps like Plan, Make and Review, use phases. For individual outputs, use deliverables.</p>
+    <small>You can add sub-projects later.</small>
+  </div>
+  <div class="subprojects-choice" role="group" aria-labelledby="subprojects-question">
+    <label><%= radio_button_tag :subprojects, "no", !enabled, data: { action: "subprojects#toggle" } %> No</label>
+    <label><%= radio_button_tag :subprojects, "yes", enabled, data: { action: "subprojects#toggle", subprojects_target: "choice" } %> Yes, add sub-projects</label>
+  </div>
+  <div data-subprojects-target="panel" <%= 'hidden' unless enabled %>>
+    <% 5.times do |index| %>
+      <% row = recipes[index] || {}; visible = index.zero? || row.present? %>
+      <fieldset class="subproject-group" data-subprojects-target="group" <%= 'hidden' unless visible %> <%= 'disabled' unless enabled && visible %>>
+        <legend>Sub-project group <%= index + 1 %></legend>
+        <div class="field"><%= label_tag "children_#{index}_template_id", "Template #{index + 1}" %><%= select_tag "children[#{index}][template_id]", options_from_collection_for_select(templates, :id, :name, row['template_id'] || blank_id), id: "children_#{index}_template_id" %></div>
+        <div class="form-columns">
+          <div class="field"><%= label_tag "children_#{index}_title", "Name #{index + 1}" %><%= mention_input(Project.new(studio: @studio, parent: @project, title: row["title"], mention_references: row["mention_references"] || "[]"), :title, name: "children[#{index}][title]", label: "Name #{index + 1}", control: :text_field, id: "children_#{index}_title", maxlength: 130) %></div>
+          <div class="field"><%= label_tag "children_#{index}_count", "Count #{index + 1}" %><%= select_tag "children[#{index}][count]", options_for_select((0..10).to_a, row['count'] || 1), id: "children_#{index}_count" %></div>
+        </div>
+        <details><summary>Release settings</summary><div class="check-row"><%= check_box_tag "children[#{index}][release_managed_by_parent]", "1", [true, '1'].include?(row['release_managed_by_parent']), id: "children_#{index}_release" %><%= label_tag "children_#{index}_release", "Parent manages release" %></div><small>Skips the sub-project template's release phases.</small></details>
+        <button type="button" class="text-button" data-action="subprojects#remove">Remove group</button>
+      </fieldset>
+    <% end %>
+    <button type="button" class="button secondary" data-subprojects-target="add" data-action="subprojects#add">Add another group</button>
+  </div>
+</section>

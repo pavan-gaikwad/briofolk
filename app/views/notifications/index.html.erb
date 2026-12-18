@@ -1,0 +1,49 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<% active_tab = @tab || "updates" %>
+<% heading = @mentions ? "Mentions" : (active_tab == "activity" ? "Activity" : "Notifications") %>
+<% content_for :title, heading %>
+<div class="workspace attention-inbox">
+  <h1><%= heading %></h1>
+  <% if @studio && !@guest_session %>
+    <nav class="task-filters inbox-subtabs" aria-label="Inbox sections">
+      <%= link_to "Updates", studio_notifications_path(@studio), class: "button secondary", aria: { current: (!@mentions && active_tab == "updates" ? "page" : nil) } %>
+      <%= link_to "Activity", studio_notifications_path(@studio, tab: "activity"), class: "button secondary", aria: { current: (active_tab == "activity" ? "page" : nil) } %>
+      <%= link_to "Mentions", mentions_studio_notifications_path(@studio), class: "button secondary", aria: { current: (@mentions ? "page" : nil) } %>
+    </nav>
+  <% end %>
+  <% if active_tab == "activity" && @activities %>
+    <p class="muted">Recent studio progress across your visible projects.</p>
+    <% if @activities.empty? %>
+      <p class="empty-copy">No activity yet. Create a project to get started.</p>
+    <% else %>
+      <ol class="activity-list"><%= render partial: "studios/activity", collection: @activities.first(40), locals: { offset: 0 } %></ol>
+    <% end %>
+  <% else %>
+    <p class="muted"><%= @mentions ? "Messages that need your attention." : "Updates to keep you informed." %></p>
+    <% unread_count = @inbox.unread.count %>
+    <p><%= unread_count %> unread</p>
+    <% if unread_count.positive? %>
+      <%= button_to "Mark all as read", @guest_session ? read_all_notifications_guest_room_path : read_all_studio_notifications_path(@studio), method: :patch, params: { scope: @mentions ? "mentions" : "fyi" }, class: "button secondary" %>
+    <% end %>
+    <% before_id = params[:before].to_s.to_i %>
+    <% page = @inbox.order(id: :desc); page = page.where("id < ?", before_id) if before_id.positive? %>
+    <% rows = page.includes(:source).limit(31).to_a %>
+    <% if rows.empty? %><p class="empty-copy"><%= @mentions ? "You’re all caught up. Messages that tag you will appear here." : "You’re all caught up. New work updates will appear here." %></p><% end %>
+    <ul class="work-list">
+      <% rows.first(30).each do |notification| %>
+        <li class="<%= "inbox-unread" unless notification.read_at %>"><div><strong><%= notification.label %></strong><p><%= notification.context_label %></p><% if @mentions && notification.source.respond_to?(:mention_fields) %><blockquote class="mention-excerpt"><%= truncate(notification.source.mention_fields.map { |field| notification.source.mention_text(field) }.join("\n"), length: 500) %></blockquote><% end %><small><%= notification.created_at.to_fs(:long) %> UTC · <%= notification.read_at ? "Read" : "Unread" %></small></div>
+          <%= button_to (@mentions ? "Open mention" : "Open update"), @guest_session ? notification_guest_room_path(notification_id: notification.id) : studio_notification_path(@studio, notification), method: :patch, class: "button secondary", form: { data: { turbo: false } } %>
+        </li>
+      <% end %>
+    </ul>
+    <% if rows.size > 30 %><p><%= link_to "Older #{heading.downcase}", "#{@inbox_path}?before=#{rows[29].id}" %></p><% end %>
+    <% if before_id.positive? %><p><%= link_to "Newest #{heading.downcase}", @inbox_path %></p><% end %>
+    <% unless @mentions %><section id="email-preferences" class="work-section"><h2>Email preferences</h2>
+      <%= form_with url: @preferences_path, method: :patch, class: "stack-form" do |form| %>
+        <div><%= form.check_box :email_notifications, checked: @recipient.email_notifications? %> <%= form.label :email_notifications, "Email me about new work updates" %></div>
+        <p class="muted">Turning this off keeps updates in your inbox. Sign-in and invitation emails are unaffected.</p>
+        <%= form.submit "Save email preference", class: "button secondary" %>
+      <% end %>
+    </section><% end %>
+  <% end %>
+</div>

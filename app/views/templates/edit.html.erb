@@ -1,0 +1,2 @@
+<% content_for :title, "Studio template" %>
+<div class="form-page workspace narrow form-workspace"><div class="page-heading"><h1><%= @template.persisted? ? "Edit template" : "Create a template" %></h1></div><p class="muted">Reuse structure and prompts. Project history stays private.</p><section class="creation-sheet"><%= render "form" %></section></div>

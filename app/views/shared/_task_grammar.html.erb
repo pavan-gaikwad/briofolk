@@ -1,0 +1,4 @@
+<%# @impl PROJECT_WORK.structure %>
+<div class="grammar-pills" data-task-grammar-target="pills"><% if local_assigns[:project] %><button type="button" class="grammar-pill" data-action="task-grammar#clearProject"><span class="grammar-pill-chip">#<%= project.title %> <span aria-hidden="true">×</span></span></button><% end %></div>
+<div class="grammar-picker" data-task-grammar-target="picker" role="group" aria-label="Task suggestions" hidden></div>
+<p class="grammar-hint" data-task-grammar-target="hint" role="status"></p>

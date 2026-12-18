@@ -1,0 +1,19 @@
+<% content_for :title, "#{@project.title} · Decisions" %>
+<div class="workspace project-surface decisions-workspace">
+  <%= render "projects/header" %>
+  <div class="section-heading"><div><h2>Decisions</h2><p class="muted">What we agreed, and why.</p></div><%= link_to icon_label("plus", "Add decision"), new_studio_project_decision_path(@studio, @project), class: "button primary" %></div>
+  <%= form_with url: studio_project_decisions_path(@studio, @project), method: :get, class: "decision-filters", data: { controller: "live-filter", action: "change->live-filter#submit input->live-filter#search" } do %>
+    <div class="field"><%= label_tag :q, "Search decisions", class: "sr-only" %><%= search_field_tag :q, @query, placeholder: "Search decisions", maxlength: 200 %></div>
+    <div class="field"><%= label_tag :status, "Status", class: "sr-only" %><%= select_tag :status, options_for_select([["Active", "active"], ["Archived", "archived"], ["Overridden", "superseded"], ["All decisions", "all"]], @status) %></div>
+    <%= submit_tag "Filter", class: "button secondary" %>
+  <% end %>
+  <section class="card decision-list" aria-label="Project decisions">
+    <% if @decisions.empty? %><div class="money-empty"><h3>No <%= @status == "all" ? "" : @status == "superseded" ? "overridden" : @status %> decisions yet</h3><p class="muted">Add a decision or capture one from a conversation.</p></div><% end %>
+    <% @decisions.each do |decision| %>
+      <%= link_to studio_project_decision_path(@studio, @project, decision), class: "decision-row" do %>
+        <div><p><%= decision.statement %></p><small><%= decision.author_name %> · <%= decision.created_at.in_time_zone(@studio.time_zone).strftime("%d %b %Y") %></small></div>
+        <span class="money-status"><%= decision.status == "superseded" ? "Overridden" : decision.status.humanize %></span><%= icon("arrow-right") %>
+      <% end %>
+    <% end %>
+  </section>
+</div>

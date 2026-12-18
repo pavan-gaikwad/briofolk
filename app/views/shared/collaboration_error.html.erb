@@ -1,0 +1,2 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<div class="workspace narrow"><h1>That couldn't be saved.</h1><div class="form-errors" role="alert"><%= @error_message %></div><%= render "shared/mention_retry" if @failed_record %><p class="form-footnote"><%= link_to "Return to the work", @guest_session ? guest_room_path : (@project ? studio_project_path(@studio, @project) : root_path) %></p></div>

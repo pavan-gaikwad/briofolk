@@ -1,0 +1,25 @@
+<% content_for :title, "Sign in" %>
+<div class="login-page">
+  <aside class="login-intro" aria-labelledby="login-intro-title">
+    <p class="section-label">Briofolk workspace</p>
+    <h2 id="login-intro-title">Projects, approvals,<br>and studio margins.</h2>
+    <p>Open active task lists, post project updates, and review studio budgets while keeping internal notes and freelancer fees separate from guest rooms.</p>
+    <div class="login-note"><%= icon("lock") %><span>Core team members sign in here. Freelancers and clients open private guest rooms with a link — no password needed.</span></div>
+  </aside>
+  <section class="form-page auth-card login-form" aria-labelledby="login-title">
+    <p class="section-label">Core team</p>
+    <h1 id="login-title">Sign in</h1>
+    <p>Use your studio email and password to open your projects.</p>
+    <%= form_with url: session_path, class: "stack-form" do |form| %>
+      <div class="field"><%= form.label :email_address, "Email address" %><%= form.email_field :email_address, required: true, autocomplete: "username", placeholder: "you@yourstudio.com", value: params[:email_address] %></div>
+      <div class="field"><div class="login-password-label"><%= form.label :password %><%= link_to "Forgot password?", new_password_path %></div><%= form.password_field :password, required: true, autocomplete: "current-password", placeholder: "Enter your password" %></div>
+      <%= form.submit "Sign in", class: "button primary login-submit" %>
+    <% end %>
+    <p class="login-register">New to Briofolk? <%= link_to "Create your studio", new_registration_path %>.</p>
+    <div class="login-guest">
+      <p class="login-guest-title">Joining as a client or freelancer?</p>
+      <p class="login-guest-copy">No password needed — we'll email a fresh link to your private guest room.</p>
+      <%= link_to "Email me a guest room link", new_guest_return_path, class: "login-guest-link" %>
+    </div>
+  </section>
+</div>

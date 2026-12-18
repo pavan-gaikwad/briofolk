@@ -1,0 +1,12 @@
+<%# @impl PROJECT_WORK.home %>
+<section data-layout-card="<%= card['key'] %>" data-layout-span="<%= card['span'] %>" class="card overview-files" aria-labelledby="files-title">
+<%= render "layout_handle", card: card %>
+<div class="overview-card-body"><h2 id="files-title"><%= icon("file-text") %> Files and links</h2><p class="card-meta"><%= pluralize(@project.artifacts.count, "item") %></p>
+<ul class="file-rows"><% @project.artifacts.with_attached_file.order(created_at: :desc, id: :desc).limit(4).each do |artifact| %>
+<li><%= icon(artifact_icon(artifact)) %><div class="file-copy"><%= link_to artifact.label, artifact.file.attached? ? artifact_path(artifact) : artifact.url, data: { turbo: false } %><% if artifact.visible_to_clients? %><span class="client-visibility-badge">Visible to client</span><% end %><small><%= artifact.file.attached? ? number_to_human_size(artifact.file.byte_size) : URI.parse(artifact.url).host %></small></div></li>
+<% end %></ul>
+<%= form_with url: studio_project_artifacts_path(@studio, @project), multipart: true, class: "inline-file-composer" do %>
+<% if @studio.client_item_visibility_enabled? %><label class="client-visibility-choice"><%= check_box_tag :visible_to_clients %> Visible to client</label><% end %>
+<%= hidden_field_tag :return_to, "project_home" %><%= render "shared/file_drop", input_id: "home-artifact-files", compact: true %><%= submit_tag "Add to project", class: "button secondary" %>
+<% end %>
+<%= link_to "View files and links →", studio_project_artifacts_path(@studio, @project), class: "card-action" %></div></section>

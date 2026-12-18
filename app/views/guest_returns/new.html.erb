@@ -1,0 +1,10 @@
+<% content_for :title, "Return to your guest room" %>
+<section class="form-page auth-card">
+  <h1>Return to your guest room</h1>
+  <p>Use the email where you received your invitation. We'll send links to active rooms you have already joined.</p>
+  <%= form_with url: guest_return_path, class: "stack-form" do |form| %>
+    <div class="field"><%= form.label :email_address, "Email address" %><%= form.email_field :email_address, required: true, maxlength: 254, autocomplete: "email" %></div>
+    <%= form.submit "Email my room links", class: "button primary" %>
+  <% end %>
+  <p class="form-footnote">First visit? Use your studio's invitation. <%= link_to "Core team sign in", new_session_path %></p>
+</section>

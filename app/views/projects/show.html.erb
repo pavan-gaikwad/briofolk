@@ -1,0 +1,33 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<% content_for :title, @project.title %>
+<div class="workspace project-surface project-home" data-controller="task-panel project-layout" data-project-layout-url-value="<%= layout_studio_project_path(@studio, @project) %>" data-action="resize@window->task-panel#resizeTitle arrange-project-layout@window->project-layout#arrange"><%= render "header" %>
+  <p role="status" data-project-layout-target="status"></p>
+  <script type="application/json" data-project-layout-target="layout"><%= raw json_escape(@project.layout.to_json) %></script>
+  <div class="arranging-banner"><span>Arrange your Home cards</span><button type="button" class="button secondary" data-action="project-layout#arrange">Done arranging</button></div><div class="project-overview">
+    <% @project.layout["cards"].each do |card| %>
+      <% next unless card["visible"] %>
+      <% next if card["key"] == "subprojects" && !@project.context.key?("layout") && !@project.children.visible_to(Current.user).exists? %>
+      <%= render "layout_card", card: card %>
+    <% end %>
+  </div>
+  <section id="mission-details" popover class="workspace-detail" role="dialog" aria-labelledby="mission-title">
+    <button type="button" class="button secondary mission-close" popovertarget="mission-details" popovertargetaction="hide" aria-label="Close mission">Close</button>
+      <div class="overview-card-body">
+        <div class="section-heading"><h2 id="mission-title"><%= link_to "Mission", edit_studio_project_path(@studio, @project) %></h2><%= link_to "Edit", edit_studio_project_path(@studio, @project), aria: { label: "Edit mission and done when" } %></div>
+        <% if @project.mission.present? %><div class="mission-copy"><%= formatted_mention_body(@project, "mission") %></div><% else %><p class="muted">Set a mission for this project.</p><% end %>
+        <div class="criteria"><h3>Done when</h3>
+          <% @project.done_when.each do |item| %>
+            <%= form_with url: criterion_studio_project_path(@studio, @project), method: :patch, class: "criterion" do %>
+              <%= hidden_field_tag :criterion_id, item["id"] %><%= hidden_field_tag :done, item["done"] ? "0" : "1" %>
+              <button type="submit" class="criterion-toggle" aria-pressed="<%= item['done'] %>" aria-label="<%= item['done'] ? 'Uncheck' : 'Complete' %> <%= item['text'] %>"><span aria-hidden="true"><%= item["done"] ? "✓" : "○" %></span><span><%= formatted_criterion(@project, item) %></span></button>
+            <% end %>
+          <% end %>
+          <% if @project.done_when.empty? %><p class="muted"><%= link_to "Define completion criteria", edit_studio_project_path(@studio, @project) %></p><% end %>
+        </div>
+        <p class="overview-updated">Last updated <%= tag.time(@project.updated_at.in_time_zone(@studio.time_zone).strftime("%d %b %Y, %H:%M %Z"), datetime: @project.updated_at.iso8601, title: "Project details last updated") %></p>
+      </div>
+  </section>
+  <%= render "task_panel" %>
+</div>
+
+<% if @project.context.fetch("values", {}).values.any?(&:present?) %><section class="workspace work-section"><h2>Project details</h2><% @project.context.fetch("values", {}).each do |label, value| %><h3><%= label %></h3><%= formatted_mention_body(@project, "context:#{label}") %><% end %></section><% end %>

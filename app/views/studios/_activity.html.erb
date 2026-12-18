@@ -1,0 +1,19 @@
+<% local_time = activity.at.in_time_zone(@studio.time_zone) %>
+<% index = offset + activity_counter %>
+<% previous_day = index.zero? ? @studio.today : @activities[index - 1].at.in_time_zone(@studio.time_zone).to_date %>
+<% if index.zero? || previous_day != local_time.to_date %>
+  <% quiet_days = (previous_day - local_time.to_date).to_i - (index.zero? ? 0 : 1) %>
+  <li class="activity-day">
+    <% if quiet_days.positive? %><p class="activity-gap">No activity for <%= pluralize(quiet_days, "day") %></p><% end %>
+    <h3><time datetime="<%= local_time.to_date.iso8601 %>"><%= local_time.strftime("%A, %B %-d, %Y") %></time><span aria-hidden="true"></span></h3>
+  </li>
+<% end %>
+<li class="activity-card">
+  <div class="activity-clock"><span class="activity-marker" aria-hidden="true"><%= icon(activity.key.start_with?("MoneyChange:", "Settlement:") ? "wallet" : "activity") %></span><time datetime="<%= activity.at.iso8601 %>"><%= local_time.strftime("%-I:%M%P") %></time></div>
+  <span class="activity-avatar" aria-hidden="true"><%= activity.author.present? ? activity.author.split.map(&:first).first(2).join.upcase : icon("folders") %></span>
+  <div class="activity-content">
+    <p><% if activity.author.present? %><strong><%= activity.author %></strong><% if activity.comment&.engagement_id %><span class="client-author-badge">Client</span><% end %><span class="muted"> · </span><% end %><% if activity.comment %><%= link_to truncate(activity.title, length: 180), item_comments_path(activity.comment.commentable, anchor: "comment-#{activity.comment.id}") %><% else %><%= truncate(activity.title, length: 180) %><% end %></p>
+    <%= link_to activity.project.title, [@studio, activity.project], class: "activity-project" %>
+    <% if activity.excerpt.present? %><p class="activity-excerpt"><%= truncate(activity.excerpt, length: 260) %></p><% end %>
+  </div>
+</li>

@@ -1,0 +1,55 @@
+<% content_for :title, "#{@post.title} · Message board" %>
+<div class="workspace project-surface board-workspace">
+  <%= render "projects/header" %>
+  <%= link_to "← Message board", studio_project_board_posts_path(@studio, @project) %>
+  <% editable = @post.editable_by?(Current.user) %>
+  <article class="card board-detail">
+    <header>
+      <div class="board-badges"><span class="money-status"><%= @post.category_label %></span>
+        <% if @post.pinned? %><span class="money-status">Pinned</span><% end %>
+        <% if @post.visible_to_clients? %><span class="client-visibility-badge">Visible to client</span><% end %>
+      </div>
+      <h2><%= formatted_mention_body(@post, "title", paragraph: false) %></h2>
+      <p class="muted"><%= @post.user.name_in(@studio) %> · <%= @post.created_at.in_time_zone(@studio.time_zone).to_fs(:long) %></p>
+    </header>
+    <div class="board-body"><%= formatted_mention_body(@post) %></div>
+    <% if @artifacts.any? %><h3>Attachments</h3><ul>
+      <% @artifacts.each do |artifact| %>
+        <li class="board-actions">
+          <% if artifact.file.attached? %><span><%= artifact.label %></span><%= artifact_preview_link(artifact) %><%= link_to "Download", artifact_path(artifact), data: { turbo: false } %>
+          <% else %><%= link_to artifact.url, artifact.url, target: "_blank", rel: "noopener noreferrer" %><% end %>
+          <%= button_to "Remove", detach_studio_project_board_post_path(@studio, @project, @post, artifact_id: artifact), method: :delete, params: { lock_version: @post.lock_version }, class: "text-button" if editable %>
+        </li>
+      <% end %>
+    </ul><% end %>
+    <% if editable %>
+      <details><summary>Add attachments</summary>
+        <%= form_with url: attach_studio_project_board_post_path(@studio, @project, @post), multipart: true, class: "stack-form" do %>
+          <%= hidden_field_tag :lock_version, @post.lock_version %>
+          <%= render "attachments_fields" %>
+          <div><%= submit_tag "Attach", class: "button secondary" %></div>
+        <% end %>
+      </details>
+      <div class="board-actions">
+        <%= button_to(@post.pinned? ? "Unpin post" : "Pin post", pin_studio_project_board_post_path(@studio, @project, @post), method: :patch, params: { lock_version: @post.lock_version }, class: "button secondary") %>
+        <%= link_to "Edit post", edit_studio_project_board_post_path(@studio, @project, @post) %>
+        <%= button_to "Delete post", [@studio, @project, @post], method: :delete, params: { lock_version: @post.lock_version }, form: { data: { turbo_confirm: "Delete this post and its comments?" } }, class: "text-button" %>
+      </div>
+    <% end %>
+  </article>
+  <section class="decision-discussion">
+    <h3>Comments</h3>
+    <ol class="comment-list">
+      <% @comments.each do |comment| %>
+        <li id="comment-<%= comment.id %>"><div><div class="comment-meta"><strong><%= comment.author_name %></strong><% if comment.engagement_id %><span class="client-author-badge">Client</span><% end %><time datetime="<%= comment.created_at.iso8601 %>"><%= time_ago_in_words(comment.created_at) %> ago</time></div><%= formatted_mention_body(comment) %></div></li>
+      <% end %>
+    </ol>
+    <% if @post.visible_to_clients? && @studio.client_item_visibility_enabled? %><p class="client-visibility-banner">Clients can see comments on this post.</p><% end %>
+    <% if @post.visible_to_clients? %><span class="client-visibility-badge">Visible to client</span><% end %>
+    <%= form_with model: @comment, url: comment_studio_project_board_post_path(@studio, @project, @post), class: "comment-composer" do |form| %>
+      <% if @comment.errors.any? %><p role="alert"><%= @comment.errors.full_messages.to_sentence %></p><% end %>
+      <%= render "shared/mention_field", form: form %>
+      <div class="comment-composer-footer"><%= form.submit "Post comment", class: "button primary" %></div>
+    <% end %>
+  </section>
+</div>

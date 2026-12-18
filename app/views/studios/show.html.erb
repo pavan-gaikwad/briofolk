@@ -1,0 +1,45 @@
+<% content_for :title, @studio.name %>
+<% content_for :toolbar_context do %>
+  <div class="page-heading toolbar-heading">
+    <h1 title="<%= @studio.name %>"><%= @studio.name %></h1>
+    <%= render "shared/core_team" %>
+    <% if Current.user.studios.many? %><%= render "default_toggle", studio: @studio, return_to: "studio", compact: true %><% end %>
+  </div>
+<% end %>
+<div class="workspace studio-home">
+  <div class="studio-bento" data-controller="task-panel">
+  <%= render "studio_tasks/workspace", home: true %>
+    <section class="card projects-panel" data-controller="project-directory" aria-labelledby="projects-title">
+      <div class="section-heading"><h2 id="projects-title">Projects</h2><%= link_to icon_label("plus", "New project"), new_studio_project_path(@studio), class: "button primary", title: "New project", aria: { label: "New project" } %></div>
+      <nav class="task-filters" aria-label="Project views"><% { "recents" => "Recents", "favorites" => "Favorites", "all" => "All" }.each do |key, label| %><%= link_to label, studio_path(@studio, projects_view: key), class: "button secondary", aria: { current: (params[:projects_view] || "recents") == key ? "page" : nil } %><% end %></nav>
+      <%= form_with url: studio_path(@studio), method: :get do %><%= label_tag :project_query, "Search projects", class: "sr-only" %><%= search_field_tag :project_query, params[:project_query], placeholder: "Search projects…", aria: { label: "Search projects" }, data: { project_directory_target: "input", action: "input->project-directory#filter" } %><% end %>
+      <% roots = @recent_projects.select { |project| project.parent_id.nil? } %>
+      <% roots.select! { |project| @preferences[project.id]&.favorited? } if params[:projects_view] == "favorites" %>
+      <% roots.select! { |project| project.title.downcase.include?(params[:project_query].downcase) } if params[:project_query].present? %>
+      <% active, finished = roots.partition { |project| %w[active on_hold].include?(project.status) } %><% if roots.empty? %><div class="project-empty"><h3>No projects yet.</h3><p class="muted">Start your first project.</p></div><% else %><div class="card-grid"><% (active.any? ? active : finished).each do |project| %><%= render "project_card", project: project %><% end %></div><% end %>
+      <% if active.any? && finished.any? %><details class="finished-projects"><summary>Completed & archived projects (<%= finished.size %>)</summary><div class="card-grid"><% finished.each do |project| %><%= render "project_card", project: project %><% end %></div></details><% end %>
+    </section>
+  <section class="card studio-activity" aria-labelledby="activity-title">
+    <div class="activity-heading">
+      <h2 id="activity-title">Latest activity</h2>
+      <%= form_with url: studio_path(@studio, anchor: "activity-title"), method: :get, class: "activity-filter" do |form| %>
+        <%= form.label :activity_filter, "Filter activity", class: "sr-only" %>
+        <%= form.search_field :activity_filter, value: @activity_filter, placeholder: "Filter activity…", aria: { label: "Filter activity" } %>
+        <%= form.submit "Filter", class: "button secondary" %>
+      <% end %>
+      <small class="muted"><%= @studio.time_zone %></small>
+    </div>
+    <% if @activities.empty? %>
+      <div class="activity-empty"><p class="muted"><%= @activity_filter.present? ? "No activity matches this filter." : "No activity yet. Create a project to get started." %></p></div>
+    <% else %>
+      <ol class="activity-list"><%= render partial: "activity", collection: @activities.first(5), locals: { offset: 0 } %></ol>
+      <% if @activities.size > 5 %>
+        <details class="activity-more">
+          <summary><span class="activity-expand">Show <%= @activities.size - 5 %> more activities</span><span class="activity-collapse">Show less activity</span></summary>
+          <ol class="activity-list" start="6"><%= render partial: "activity", collection: @activities.drop(5), locals: { offset: 5 } %></ol>
+        </details>
+      <% end %>
+    <% end %>
+  </section>
+</div>
+</div>

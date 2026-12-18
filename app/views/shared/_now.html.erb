@@ -1,0 +1,8 @@
+<section class="work-section studio-now" aria-labelledby="now-heading">
+  <div class="section-heading"><h2 id="now-heading" class="icon-heading"><%= icon("activity") %>Now</h2><small><%= @studio.time_zone %> · Today through <%= now.today.next_day(7).to_fs(:long) %></small></div>
+  <% if now.groups.values.all?(&:empty?) %><p class="empty-copy">All caught up.</p><% end %>
+  <% ::StudioNow::GROUPS.each do |key, title| %><% rows = now.groups[key] %><% next if rows.empty? %>
+    <div class="now-group"><h3><%= title %> <span class="muted">(<%= rows.size %>)</span></h3><ul class="work-list"><% rows.first(::StudioNow::LIMIT).each do |row| %><% item = row[:item] %><li><div><%= link_to row[:title], now_item_path(item) %><small><%= link_to item.project.title, [@studio, item.project] %><%= " · #{row[:date].to_fs(:long)}" if row[:date] %></small><% row[:reasons].each do |reason| %><p class="muted"><%= reason %></p><% end %><% if item.is_a?(MoneyEntry) %><p><%= money_amount(item.outstanding) %> <%= @studio.currency %> outstanding</p><% end %></div></li><% end %></ul>
+    <% if rows.size > ::StudioNow::LIMIT %><p class="muted"><%= rows.size - ::StudioNow::LIMIT %> more in this category. Open the source projects for the full work or Money list.</p><div class="form-actions"><% rows.drop(::StudioNow::LIMIT).map { |row| row[:item].project }.uniq.first(5).each do |project| %><%= link_to project.title, key == :money ? studio_project_money_entries_path(@studio, project) : work_studio_project_path(@studio, project) %><% end %></div><% end %></div>
+  <% end %>
+</section>

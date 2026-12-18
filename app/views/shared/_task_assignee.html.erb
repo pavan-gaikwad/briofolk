@@ -1,0 +1,7 @@
+<%# @impl PROJECT_WORK.structure %>
+<span class="compact-control-display task-assignee-pill <%= 'is-assigned' if task.assignee %>" aria-label="<%= task.assignee ? "Assignee: #{task.assignee.studio_name}" : 'Unassigned' %>">
+  <% if task.assignee %>
+    <span class="task-assignee-avatar" aria-hidden="true"><%= task.assignee.studio_name.split.filter_map(&:first).first(2).join.upcase %></span>
+    <span class="task-assignee-name"><%= task.assignee.studio_name.split.first %></span>
+  <% else %><%= icon("user") %><% end %>
+</span>

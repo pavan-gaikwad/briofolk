@@ -1,0 +1,15 @@
+<%# @impl PROJECT_WORK.home %>
+<% conversation = Conversation.group_for(@project) %>
+<section data-layout-card="<%= card['key'] %>" data-layout-span="<%= card['span'] %>" class="card overview-conversations" aria-labelledby="conversations-title">
+<%= render "layout_handle", card: card %>
+<div class="overview-card-body"><h2 id="conversations-title"><%= icon("messages") %> Updates</h2>
+<ol class="comment-list"><% conversation.messages.includes(:user, :engagement).order(created_at: :desc, id: :desc).limit(3).reverse.each do |message| %>
+<li><span class="comment-avatar" aria-hidden="true"><%= message.author_name.split.map(&:first).first(2).join.upcase %></span><div><div class="comment-meta"><strong><%= message.author_name %></strong><time datetime="<%= message.created_at.iso8601 %>"><%= time_ago_in_words(message.created_at) %> ago</time></div><%= formatted_mention_body(message) %></div></li>
+<% end %></ol>
+<%= form_with model: conversation.messages.new, url: message_studio_project_conversation_path(@studio, @project, conversation) do |form| %>
+<%= hidden_field_tag :return_to, "project_home" %>
+<%= render "shared/mention_field", form: form, scope: "", references_name: "mention_references", options: { name: "body", id: "home-update-body", rows: 2, placeholder: "Post an update… use @ to mention" } %>
+<%= form.submit "Post update", class: "button secondary" %>
+<% end %>
+<%= link_to "Open conversations →", studio_project_conversations_path(@studio, @project), class: "card-action" %></div>
+</section>

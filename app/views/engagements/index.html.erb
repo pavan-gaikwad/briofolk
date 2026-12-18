@@ -1,0 +1,21 @@
+<% content_for :title, "#{@project.title} · People" %>
+<div class="workspace project-surface people-workspace">
+  <%= render "projects/header" %>
+  <div class="section-heading">
+    <div><h2>People in this project</h2><p class="muted">Your studio core works across the project. Guests join through a specific engagement.</p></div>
+    <%= link_to icon_label("plus", "New engagement"), new_studio_project_engagement_path(@studio, @project), class: "button primary" %>
+  </div>
+  <% if @engagements.empty? %>
+    <p class="empty-copy">Bring in a collaborator or reviewer when the work needs them.</p>
+  <% else %>
+    <ul class="work-list engagement-list">
+      <% @engagements.each do |engagement| %>
+        <li>
+          <span class="engagement-avatar" aria-hidden="true"><%= engagement.person.name.split.filter_map(&:first).first(2).join.upcase %></span>
+          <div><%= link_to engagement.role, [@studio, @project, engagement] %><small><%= engagement.person.name %> · <%= engagement.kind_label %></small></div>
+          <span class="money-status"><%= engagement.closed_at ? "Closed" : (engagement.live? ? "Open" : "Expired") %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>

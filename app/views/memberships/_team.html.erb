@@ -1,0 +1,19 @@
+<%# @impl REPEAT_COLLABORATION.team %>
+<section id="team" class="work-section">
+  <h2>Team</h2>
+  <% if @team_error %><p role="alert"><%= @team_error %></p><% end %>
+  <p class="muted">Members can work across the studio. The owner manages the team and shared settings.</p>
+  <ul class="work-list">
+    <% @studio.memberships.includes(:user).order(:created_at, :id).each do |member| %>
+      <li><div><strong><%= member.name %></strong><small><%= member.role.capitalize %><%= " · You" if member.user_id == Current.user.id %></small></div>
+        <% if studio_owner? && !member.owner? %>
+          <%= button_to "Transfer ownership to #{member.name}", transfer_studio_membership_path(@studio, member), method: :patch, class: "text-button", data: { turbo_confirm: "Make #{member.name} the owner? You will become a member." } %>
+          <%= button_to "Remove #{member.name}", studio_membership_path(@studio, member), method: :delete, class: "text-button", data: { turbo_confirm: "Remove studio access for #{member.name}? Their history stays and unfinished assignments are cleared." } %>
+        <% end %>
+        <% if member.user_id == Current.user.id %>
+          <% if member.owner? %><small>Transfer ownership before leaving.</small><% else %><%= button_to "Leave studio", studio_membership_path(@studio, member), method: :delete, class: "text-button", data: { turbo_confirm: "Leave this studio? You will need a new invitation to return." } %><% end %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>

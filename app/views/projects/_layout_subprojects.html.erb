@@ -1,0 +1,5 @@
+<section data-layout-card="<%= card['key'] %>" data-layout-span="<%= card['span'] %>" data-action="dragover->project-layout#allowDrop drop->project-layout#canvasDrop" class="card overview-subprojects">
+<%= render "layout_handle", card: card %>
+  <div class="overview-card-body"><h2>Contained projects</h2><ul class="project-card-preview"><% @project.children.visible_to(Current.user).order(:title).each do |child| %><li><%= link_to child.title, [@studio, child] %></li><% end %></ul>
+  <%= link_to "+ Add child project", new_studio_project_path(@studio, parent_id: @project.id) %></div>
+</section>

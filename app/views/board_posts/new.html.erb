@@ -1,0 +1,7 @@
+<% content_for :title, "New post · #{@project.title}" %>
+<div class="workspace project-surface narrow board-workspace">
+  <%= render "projects/header" %>
+  <%= link_to "← Message board", studio_project_board_posts_path(@studio, @project) %>
+  <h2>New post</h2>
+  <%= render "form", post: @post %>
+</div>

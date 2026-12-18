@@ -1,0 +1,2 @@
+<% content_for :title, "Edit #{@project.title}" %>
+<div class="form-page workspace narrow form-workspace"><nav class="breadcrumbs" aria-label="Project navigation"><%= link_to @project.title, [@studio, @project] %><span aria-hidden="true">/</span><span>Edit project</span></nav><h1>Edit project</h1><section class="creation-sheet"><%= render "form" %></section></div>

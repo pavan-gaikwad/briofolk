@@ -1,0 +1,13 @@
+<details class="creation-option" open data-controller="agreement-scope" data-action="change->agreement-scope#refresh"><summary><span>Projects & cost allocation</span></summary><div class="option-fields">
+  <p class="muted">One negotiated fee across these projects. Attaching projects does not share their work with the guest.</p>
+  <% input = params[:engagement_scope] %>
+  <% selected = input ? Array(input[:project_ids]).map(&:to_i) : (@engagement.project_ids.presence || [@engagement.project_id]) %>
+  <% mode = input ? input[:mode] : @engagement.allocation_mode %>
+  <div class="field"><%= label_tag "engagement_scope_mode", "Split the agreed cost" %><%= select_tag "engagement_scope[mode]", options_for_select([["Split equally", "equal"], ["Custom amounts", "custom"], ["Allocate later", "unallocated"]], mode), id: "engagement_scope_mode", data: { agreement_scope_target: "mode" } %></div>
+  <%= hidden_field_tag "engagement_scope[project_ids][]", @engagement.project_id %>
+  <% @studio.projects.visible_to(Current.user).order(:title).each do |project| %>
+    <% amount = input ? input.dig(:amounts, project.id.to_s) : @engagement.engagement_projects.find { |row| row.project_id == project.id }&.allocated_amount %>
+    <div class="form-columns" data-agreement-scope-target="row"><label class="check-row"><%= check_box_tag "engagement_scope[project_ids][]", project.id, selected.include?(project.id) || project.id == @engagement.project_id, disabled: project.id == @engagement.project_id, id: "engagement_project_#{project.id}" %><span><%= project.title %></span></label><div class="field allocation-amount"><%= label_tag "allocation_#{project.id}", "Custom amount for #{project.title}" %><%= number_field_tag "engagement_scope[amounts][#{project.id}]", amount, min: 0, step: "0.01", max: "9999999999.99", id: "allocation_#{project.id}" %></div></div>
+  <% end %>
+  <small>Custom amounts must total the agreed fee. Equal splits handle rounding automatically. Changing the split reallocates recorded payments too; the original payment records stay unchanged. Allocate later keeps the whole fee in studio totals until you decide.</small>
+</div></details>

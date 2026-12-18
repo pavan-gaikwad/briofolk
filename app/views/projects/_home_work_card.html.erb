@@ -1,0 +1,40 @@
+<section <% if local_assigns[:card] %>data-layout-card="<%= card['key'] %>" data-layout-span="<%= card['span'] %>" data-action="dragover->project-layout#allowDrop drop->project-layout#canvasDrop"<% end %> class="card overview-work" id="<%= key %>" aria-labelledby="<%= key %>-title">
+  <%= render "layout_handle", card: card if local_assigns[:card] %>
+  <div class="overview-card-body">
+    <div class="section-heading"><h2 id="<%= key %>-title"><%= link_to icon_label(key == "overdue" ? "activity" : "list-check", title), work_studio_project_path(@studio, @project), class: "project-card-open", aria: { label: "Open #{title.downcase} work" } %></h2><span class="card-meta"><%= items.size %></span></div>
+    <% if items.empty? %><p class="muted"><%= key == "tasks" ? "All tasks are done." : "No overdue work." %></p><% else %>
+      <% if key == "tasks" %>
+        <% @task_comment_summaries = Task.comment_summaries_for(items, Current.user) %>
+        <ul class="work-list home-task-list">
+          <% items.each do |item| %>
+            <li>
+              <%= form_with url: studio_project_work_item_path(@studio, @project, kind: "tasks", id: item.id), method: :patch, class: "home-task-toggle project-card-detail", data: { controller: "task-completion" } do %>
+                <%= hidden_field_tag :return_to, "home" %>
+                <%= hidden_field_tag "work_item[lock_version]", item.lock_version %>
+                <label class="home-task-check">
+                <%= check_box_tag "work_item[status]", "done", false, id: "complete-task-#{item.id}", disabled: true, aria: { label: "Complete #{item.title}" }, data: { action: "change->task-completion#save" } %>
+                </label>
+              <% end %>
+              <div class="home-task-copy">
+                <%= home_work_link item, key %>
+                <%= render "shared/task_assignee", task: item if item.assignee %>
+                <% if item.target_on %><time class="home-task-date <%= 'overdue' if item.target_on < @studio.today && !Task::CLOSED_STATUSES.include?(item.status) %>" datetime="<%= item.target_on.iso8601 %>"><%= icon("calendar") %><%= item.target_on.strftime("%d %b") %></time><% end %>
+                <%= render "shared/task_comments_button", task: item, extra_class: "project-card-detail" %>
+                <% unless item.status == "todo" %><span class="task-state"><%= Task::STATUS_LABELS.fetch(item.status) %></span><% end %>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <ul class="work-list"><% items.first(3).each do |item| %><li><div><%= home_work_link item, key %><small><%= item.model_name.human %></small></div><time class="overdue" datetime="<%= item.target_on.iso8601 %>"><%= item.target_on.to_fs(:long) %></time></li><% end %></ul>
+      <% end %>
+    <% end %>
+    <% if key == "tasks" %>
+      <%= form_with url: studio_project_work_items_path(@studio, @project, kind: "tasks"), class: "editor-add-task" do |form| %>
+        <%= hidden_field_tag :return_to, "home" %>
+        <%= render "shared/mention_field", form: form, record: @project.tasks.new, scope: "work_item", field: :title, label: "Add task", control: :text_field, options: { placeholder: "+ Add task…", required: true, maxlength: 140, autocomplete: "off" } %><button type="submit" class="sr-only">Add task</button>
+      <% end %>
+    <% end %>
+    <%= link_to work_studio_project_path(@studio, @project), class: "card-action project-card-detail" do %><span><%= key != "tasks" && items.size > 3 ? "#{items.size - 3} more · Open Tasks" : "Open Tasks" %></span><span aria-hidden="true">→</span><% end %>
+  </div>
+</section>

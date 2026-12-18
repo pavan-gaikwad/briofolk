@@ -1,0 +1,46 @@
+<%# @impl PUBLIC_MARKETING.pricing %>
+<% content_for :title, "Self-Host and Managed Hosting" %>
+<% content_for :description, "Self-host Briofolk free under FSL-1.1 with Docker Compose, or email hello@briofolk.com for managed hosting, private server deployment, or a commercial license." %>
+<section class="pricing-page" aria-labelledby="pricing-title">
+  <header class="pricing-heading">
+    <p class="section-label">Hosting</p>
+    <h1 id="pricing-title">Run it yourself for free, or have us host it.</h1>
+    <p>Every feature is source-available under FSL-1.1 with no per-seat or per-guest fees. Free to inspect, modify, and self-host internally for your studio, or have us run it for you.</p>
+  </header>
+  <div class="pricing-plans">
+    <section class="pricing-plan" aria-labelledby="selfhost-plan-title">
+      <p class="section-label">Source-available</p>
+      <h2 id="selfhost-plan-title">Self-Hosted</h2>
+      <p class="pricing-price"><strong>Free</strong><span>FSL-1.1</span></p>
+      <p class="pricing-subprice">Run the full Rails 8 app on any Linux server with Docker Compose.</p>
+      <ul>
+        <li><%= icon("users") %> Unlimited studios, projects, core staff, freelancers, and clients</li>
+        <li><%= icon("wallet") %> Private guest links for reviews and approvals, with studio budgets and margins hidden</li>
+        <li><%= icon("sparkle") %> Voice and text AI PM assistant using your own OpenAI-compatible API key</li>
+        <li><%= icon("folders") %> Tasks, subtasks, templates, dependencies, Message Boards, and Studio Now</li>
+      </ul>
+      <%= link_to "Self-host on GitHub", briofolk_github_url, class: "button primary", target: "_blank", rel: "noopener noreferrer" %>
+    </section>
+    <section class="pricing-plan pricing-managed" aria-labelledby="managed-plan-title">
+      <p class="section-label">Hosted &amp; services</p>
+      <h2 id="managed-plan-title">Managed &amp; Custom</h2>
+      <p class="pricing-price"><strong>Custom</strong><span>quoted by email</span></p>
+      <p class="pricing-subprice">For studios that want Briofolk running without maintaining a server.</p>
+      <ul>
+        <li><%= icon("calendar") %> Managed hosting with daily backups and working invite email</li>
+        <li><%= icon("sparkle") %> AI PM assistant included, with no separate API key to manage</li>
+        <li><%= icon("lock") %> Private deployment on your own server when data has to stay in-house</li>
+        <li><%= icon("file-text") %> Custom features or a commercial / white-label license</li>
+      </ul>
+      <%= link_to "Email #{briofolk_contact_email}", briofolk_contact_mailto(subject: "Briofolk Hosted / Setup Inquiry"), class: "button secondary" %>
+    </section>
+  </div>
+  <section class="pricing-details" aria-labelledby="pricing-details-title">
+    <h2 id="pricing-details-title">Common questions</h2>
+    <div><h3>What does the Source-Available (FSL-1.1) license allow?</h3><p>Briofolk is licensed under the Functional Source License, Version 1.1, Apache 2.0 Future License (<code>FSL-1.1-Apache-2.0</code>). It is <strong>free</strong> to inspect, modify, and self-host internally for your own studio or agency. It is <strong>not permitted</strong> to offer Briofolk as a hosted or managed competing product or service—for a commercial or white-label license, email <strong><%= briofolk_contact_email %></strong>.</p></div>
+    <div><h3>How does the AI PM assistant handle permissions and keys?</h3><p>Self-hosted studios connect their own OpenAI-compatible key and turn the assistant on in Studio settings. Every tool call checks private-project permissions on the server, and destructive or client-facing actions pause for a single-use confirmation before running. On managed hosting, we handle the API setup for you.</p></div>
+    <div><h3>Do freelancers or clients ever need an account?</h3><p>No. Each guest opens a private link in their browser and sees only the deliverables or client-visible items you shared. They never see your internal chat, client budgets, or other freelancers' fees.</p></div>
+    <div><h3>Does Briofolk send invoices or move money?</h3><p>No, it only tracks project budgets, agreed fees, and partial payments beside the work. Your existing invoicing and accounting stay untouched.</p></div>
+    <div><h3>How do support and managed hosting work?</h3><p>Self-hosters get community support through GitHub Discussions; we don't debug private server installs for free. If you'd rather have us host Briofolk, deploy it on your server, or build custom features, email <strong><%= briofolk_contact_email %></strong> with your team size and what you need.</p></div>
+  </section>
+</section>

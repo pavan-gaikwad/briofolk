@@ -1,0 +1,58 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<% content_for :title, "Decision · #{@project.title}" %>
+<div class="workspace">
+  <%= render "projects/header" %>
+  <%= link_to "← Decisions", studio_project_decisions_path(@studio, @project) %>
+  <div class="decision-detail">
+    <section>
+      <div class="card decision-statement">
+        <span class="money-status"><%= @decision.status == "superseded" ? "Overridden" : @decision.status.humanize %></span>
+        <h2><%= formatted_mention_body(@decision, "statement", paragraph: false) %></h2>
+        <p class="muted"><%= @decision.author_name %> · <%= @decision.created_at.in_time_zone(@studio.time_zone).to_fs(:long) %></p>
+        <% if @decision.source.is_a?(Message) %><%= link_to "View original message", studio_project_conversation_path(@studio, @project, @decision.source.conversation, anchor: "message-#{@decision.source.id}") %><% elsif @decision.source.is_a?(Review) %><%= link_to "View original review", studio_project_submission_path(@studio, @project, @decision.source.submission.deliverable) %><% end %>
+        <% if @decision.superseded_by %><p>This decision was overridden. <%= link_to "View replacement", [@studio, @project, @decision.superseded_by] %></p><% end %>
+        <% @project.decisions.where(superseded_by: @decision).each do |previous| %><p>Overrides <%= link_to truncate(previous.statement, length: 100), [@studio, @project, previous] %></p><% end %>
+      </div>
+      <% if @error %><p class="form-errors" role="alert"><%= @error %></p><% end %>
+      <section class="decision-discussion">
+        <h3>Comments</h3>
+        <% @comment ||= @decision.comments.new(project: @project) %>
+        <%= form_with model: @comment, url: comment_studio_project_decision_path(@studio, @project, @decision), class: "comment-composer" do |form| %>
+          <% if @comment.errors.any? %><p role="alert" class="overdue"><%= @comment.errors.full_messages.to_sentence %></p><% end %>
+          <%= render "shared/mention_field", form: form %>
+          <div class="comment-composer-footer"><span>Visible to the core team</span><%= form.submit "Post comment", class: "button primary" %></div>
+        <% end %>
+        <ol class="comment-list">
+          <% @decision.comments.includes(:user, engagement: :person).order(created_at: :desc, id: :desc).each do |comment| %>
+            <li id="comment-<%= comment.id %>"><span class="comment-avatar" aria-hidden="true"><%= comment.author_name.split.map(&:first).first(2).join.upcase %></span><div><div class="comment-meta"><strong><%= comment.author_name %></strong><% if comment.engagement_id %><span class="client-author-badge">Client</span><% end %><time datetime="<%= comment.created_at.iso8601 %>"><%= time_ago_in_words(comment.created_at) %> ago</time></div><div class="comment-body"><%= formatted_mention_body(comment) %></div></div></li>
+          <% end %>
+        </ol>
+      </section>
+    </section>
+    <aside>
+      <% actions = @decision.status == "active" ? [["Edit decision", "update"], ["Override decision", "override"], ["Archive decision", "archive"]] : @decision.status == "archived" ? [["Restore decision", "restore"]] : [] %>
+      <% actions.each do |label, action| %>
+        <details class="chat-context-section" <%= "open" if @error && action_name == action %>>
+          <summary><%= label %></summary>
+          <% url = action == "update" ? studio_project_decision_path(@studio, @project, @decision) : public_send("#{action}_studio_project_decision_path", @studio, @project, @decision) %>
+          <%= form_with url: url, method: action == "override" ? :post : :patch, class: "stack-form" do %>
+            <%= hidden_field_tag :lock_version, @decision.lock_version %>
+            <% if %w[update override].include?(action) %><div class="field"><%= label_tag "#{action}-statement", action == "override" ? "Replacement decision" : "Decision" %><%= mention_input(@statement_input || (action == "update" ? @decision : @project.decisions.new), :statement, name: "statement", label: action == "override" ? "Replacement decision" : "Decision", id: "#{action}-statement", rows: 4, maxlength: 500, required: true) %></div><% end %>
+            <div class="field"><%= label_tag "#{action}-reason", "Why this change?" %><%= mention_input(DecisionChange.new(decision: @decision, body: @reason, mention_references: params[:reason_mentions] || "[]"), :body, name: "reason", label: "Why this change?", references: "reason_mentions", id: "#{action}-reason", rows: 3, required: true) %></div>
+            <%= submit_tag label, class: "button secondary" %>
+          <% end %>
+        </details>
+      <% end %>
+      <section class="decision-history"><h3>History</h3>
+        <ol class="history-list">
+          <% @decision.decision_changes.includes(:user).order(created_at: :desc, id: :desc).each do |change| %>
+            <li><strong><%= change.action == "superseded" ? "Overridden" : change.action.humanize %></strong><small><%= change.user.name_in(@studio) %> · <%= change.created_at.in_time_zone(@studio.time_zone).to_fs(:long) %></small><%= simple_format h(change.body) %>
+              <% if change.previous_statement != change.statement %><details><summary>Statement change</summary><p><strong>Before:</strong> <%= change.previous_statement %></p><p><strong>After:</strong> <%= change.statement %></p></details><% end %>
+            </li>
+          <% end %>
+          <li><strong>Decision recorded</strong><small><%= @decision.author_name %> · <%= @decision.created_at.in_time_zone(@studio.time_zone).to_fs(:long) %></small></li>
+        </ol>
+      </section>
+    </aside>
+  </div>
+</div>

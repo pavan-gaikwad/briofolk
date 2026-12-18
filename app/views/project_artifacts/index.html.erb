@@ -1,0 +1,36 @@
+<% content_for :title, "Files and links · #{@project.title}" %>
+<div class="workspace project-surface files-workspace">
+  <%= render "projects/header" %>
+  <section class="project-files" aria-labelledby="files-heading">
+    <div class="files-toolbar"><div><h2 id="files-heading">Files and links <span class="item-count"><%= @artifacts.size %></span></h2><p class="muted">Shared with the core team</p></div></div>
+    <%= form_with url: studio_project_artifacts_path(@studio, @project), multipart: true, class: "inline-file-composer" do %>
+      <%= render "shared/file_drop", input_id: "project-artifact-files" %>
+      <% if @studio.client_item_visibility_enabled? %><label class="client-visibility-choice"><%= check_box_tag :visible_to_clients %> Visible to client</label><% end %>
+      <div class="file-composer-actions"><%= submit_tag "Add to project", class: "button primary" %></div>
+    <% end %>
+    <% counts = @project.comments.where(commentable_type: "Artifact").group(:commentable_id).count %>
+    <% if @artifacts.empty? %><p class="empty-copy">No files or links yet. Add your first project artifact.</p><% end %>
+    <ul class="file-rows">
+      <% @artifacts.each do |artifact| %>
+        <li>
+          <span class="file-type-icon"><%= icon(artifact_icon(artifact)) %></span>
+          <div class="file-copy">
+            <% if artifact.file.attached? %>
+              <%= link_to artifact.label, artifact_path(artifact), data: { turbo: false }, title: artifact.label %>
+              <small><%= number_to_human_size artifact.file.byte_size %> · <%= artifact.file.filename.extension.upcase %></small>
+            <% else %>
+              <%= link_to artifact.label, artifact.url, target: "_blank", rel: "noopener noreferrer", title: artifact.label %>
+              <small><%= URI.parse(artifact.url).host %></small>
+            <% end %>
+          </div>
+          <% if artifact.visible_to_clients? %><span class="client-visibility-badge">Visible to client</span><% end %>
+          <%= artifact_preview_link(artifact) %>
+          <%= link_to item_comments_path(artifact), class: "row-comments", aria: { label: "Comments on #{artifact.label} (#{counts.fetch(artifact.id, 0)})" }, title: "Comments" do %><%= icon("message-circle") %><span><%= counts.fetch(artifact.id, 0) %></span><% end %>
+          <% if artifact.file.attached? %><%= link_to icon("download"), artifact_path(artifact), data: { turbo: false }, class: "row-action", aria: { label: "Download #{artifact.label}" }, title: "Download" %><% else %><%= link_to icon("external-link"), artifact.url, target: "_blank", rel: "noopener noreferrer", class: "row-action", aria: { label: "Open #{artifact.label}" }, title: "Open link" %><% end %>
+          <%= button_to studio_project_artifact_path(@studio, @project, artifact), method: :delete, class: "row-action row-remove", aria: { label: "Remove #{artifact.label}" }, title: "Remove", data: { turbo_confirm: "Remove this item and its comments from the project?" } do %><%= icon("trash") %><% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+
+</div>

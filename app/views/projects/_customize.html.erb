@@ -1,0 +1,22 @@
+<%# @impl PROJECT_WORK.layout %>
+<section id="project-customize" class="workspace-detail project-customize" popover role="dialog" aria-labelledby="customize-title" data-controller="project-layout" data-action="project-layout:saved@window->project-layout#sync beforetoggle->project-layout#closeOptions" data-project-layout-url-value="<%= layout_studio_project_path(@studio, @project) %>">
+  <div class="section-heading"><h2 id="customize-title">Customize project</h2><button type="button" class="text-button" popovertarget="project-customize" popovertargetaction="hide">Close</button></div>
+  <p class="muted">Arrange sections and choose what belongs on Home. Hidden sections stay available in More.</p>
+  <% @project.layout.each do |kind, rows| %>
+    <h3><%= kind == "tabs" ? "Tabs" : "Home cards" %></h3>
+    <ol class="layout-options" data-layout-kind="<%= kind %>">
+      <% rows.each do |row| %>
+        <% label = row["key"] == "board" ? "Message board" : row["key"].humanize %>
+        <% pinned = kind == "tabs" && row["key"] == "home" %>
+        <li data-layout-key="<%= row['key'] %>" draggable="<%= !pinned %>" data-action="dragstart->project-layout#start dragover->project-layout#allowDrop drop->project-layout#drop dragend->project-layout#dragEnd">
+          <span class="layout-grip" aria-hidden="true"><%= icon("grip-vertical") unless pinned %></span>
+          <label><input type="checkbox" <%= "checked" if row["visible"] %> <%= "disabled" if pinned %> aria-label="Show <%= kind == 'tabs' ? 'tab' : 'card' %> <%= label %>"> <%= label %><%= " · pinned" if pinned %></label>
+          <% if kind == "cards" %><select aria-label="<%= label %> width"><%= options_for_select([["Standard", "default"], ["Full width", "full"]], row["span"]) %></select><% end %>
+          <% unless pinned %><span class="layout-moves"><button type="button" class="text-button" data-action="project-layout#up" aria-label="Move <%= kind %> <%= label %> up">↑</button><button type="button" class="text-button" data-action="project-layout#down" aria-label="Move <%= kind %> <%= label %> down">↓</button></span><% end %>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
+  <div class="form-actions"><button type="button" class="button primary" data-action="project-layout#savePanel">Save layout</button><button type="button" class="text-button" data-action="project-layout#reset">Reset to default</button></div>
+  <p role="status" data-project-layout-target="status"></p>
+</section>

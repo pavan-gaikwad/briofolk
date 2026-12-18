@@ -1,0 +1,15 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<%= render "shared/errors", records: [@client, @person].compact %>
+<%= form_with model: [@studio, @client], class: "stack-form" do |form| %>
+  <% if @client.new_record? %>
+    <fieldset><legend>Client type</legend><label><%= form.radio_button :kind, "company", checked: (@kind != "individual") %> Company or brand</label><label><%= form.radio_button :kind, "individual", checked: (@kind == "individual") %> An individual</label></fieldset>
+  <% end %>
+  <div class="field"><%= form.label :name, "Client name" %><%= form.text_field :name, required: true, maxlength: 100, autofocus: true %></div>
+  <% if @client.new_record? %>
+    <div class="field"><%= form.label :email_address, "Email (individual only)" %><%= form.email_field :email_address, maxlength: 254, value: params.dig(:client, :email_address) %></div>
+    <div class="field"><%= form.label :phone, "Phone (individual only)" %><%= form.telephone_field :phone, maxlength: 40, value: params.dig(:client, :phone) %></div>
+    <div class="field"><%= form.label :person_notes, "Person notes (individual only)" %><%= mention_input(@person || Person.new(studio: @studio, notes: params.dig(:client, :person_notes), mention_references: params.dig(:person_notes, :mention_references) || "[]"), :notes, name: "client[person_notes]", label: "Person notes (individual only)", references: "person_notes[mention_references]", maxlength: 4000, rows: 4) %></div>
+  <% end %>
+  <div class="field"><%= render "shared/mention_field", form: form, field: :notes, label: "Client notes", label_class: nil, control: :text_area, options: { maxlength: 4000, rows: 6 } %><small>Visible to core studio members only. Ignored when creating an individual.</small></div>
+  <%= form.submit(@client.persisted? ? "Save client" : "Create client", class: "button primary") %>
+<% end %>

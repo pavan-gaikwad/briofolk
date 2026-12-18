@@ -1,0 +1,6 @@
+<section class="chat-panel <%= "project-group-chat" if conversation.project_chat? %>" data-controller="chat" data-chat-url-value="<%= updates_url %>" aria-label="Conversation">
+  <header class="chat-heading"><div><h2><%= conversation.project_chat? ? "Project chat" : "Conversation" %></h2><p><%= audience %></p></div><span class="chat-presence"><%= conversation.project_chat? ? pluralize(conversation.mentionable_people.count, "person") : "Private" %></span></header>
+  <%= render "conversations/messages", conversation: conversation %>
+  <button type="button" class="chat-latest" data-chat-target="latest" data-action="chat#bottom" hidden>New messages ↓</button>
+  <%= render "conversations/composer", url: send_url, conversation: conversation %>
+</section>

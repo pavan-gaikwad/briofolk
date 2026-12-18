@@ -1,0 +1,24 @@
+<% content_for :title, "#{@project.title} · Message board" %>
+<div class="workspace project-surface board-workspace">
+  <%= render "projects/header" %>
+  <div class="section-heading"><h2>Message board</h2><%= link_to icon_label("plus", "New post"), new_studio_project_board_post_path(@studio, @project), class: "button primary" %></div>
+  <%= form_with url: studio_project_board_posts_path(@studio, @project), method: :get, class: "board-actions" do |form| %>
+    <%= form.label :category, "Category" %>
+    <%= form.select :category, BoardPost::CATEGORIES.invert, include_blank: "All categories", selected: params[:category] %>
+    <%= form.submit "Filter", class: "button secondary" %>
+  <% end %>
+  <section class="card board-list" aria-label="Posts">
+    <% if @posts.empty? %><p class="muted">No posts<%= " in this category" if params[:category].present? %> yet.</p><% end %>
+    <% @posts.each do |post| %>
+      <article class="board-row">
+        <div class="board-badges"><span class="money-status"><%= post.category_label %></span>
+          <% if post.pinned? %><span class="money-status">Pinned</span><% end %>
+          <% if post.visible_to_clients? %><span class="client-visibility-badge">Visible to client</span><% end %>
+        </div>
+        <h3><%= link_to post.title, [@studio, @project, post] %></h3>
+        <p><%= truncate(post.body, length: 180) %></p>
+        <small class="muted"><%= post.user.name_in(@studio) %> · <%= post.updated_at.in_time_zone(@studio.time_zone).to_fs(:short) %> · <%= pluralize(post.comments.size, "comment") %> · <%= pluralize(post.artifacts.size, "attachment") %></small>
+      </article>
+    <% end %>
+  </section>
+</div>

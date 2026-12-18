@@ -1,0 +1,14 @@
+<%= form_with model: [@studio, @project, post], class: "stack-form", multipart: true do |form| %>
+  <% if post.errors.any? %><p class="form-errors" role="alert"><%= post.errors.full_messages.to_sentence %></p><% end %>
+  <%= form.hidden_field :lock_version if post.persisted? %>
+  <%= render "shared/mention_field", form: form, field: :title, control: :text_field, label: "Title", label_class: nil, options: { required: true, maxlength: 140 } %>
+  <div class="field"><%= form.label :category %><%= form.select :category, BoardPost::CATEGORIES.invert %></div>
+  <%= render "shared/mention_field", form: form, label: "Body", label_class: nil, options: { rows: 7, maxlength: 20_000, placeholder: nil } %>
+  <% if post.new_record? %>
+    <%= render "attachments_fields" %>
+    <% if @studio.client_item_visibility_enabled? %>
+      <label><%= form.check_box :visible_to_clients %> Visible to client</label>
+    <% end %>
+  <% end %>
+  <div><%= form.submit(post.new_record? ? "Publish post" : "Save changes", class: "button primary") %></div>
+<% end %>

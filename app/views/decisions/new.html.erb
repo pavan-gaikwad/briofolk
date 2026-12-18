@@ -1,0 +1,12 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<% content_for :title, "Add decision" %>
+<div class="form-page workspace narrow">
+  <%= render "projects/header" %>
+  <%= link_to "← Decisions", studio_project_decisions_path(@studio, @project) %>
+  <h2 class="decision-page-title">Add decision</h2>
+  <%= form_with model: @decision, url: studio_project_decisions_path(@studio, @project), class: "stack-form" do |form| %>
+    <% if @decision.errors.any? %><p role="alert" class="overdue"><%= @decision.errors.full_messages.to_sentence %></p><% end %>
+    <div class="field"><%= render "shared/mention_field", form: form, field: :statement, label: "Decision", label_class: nil, control: :text_area, options: { rows: 4, maxlength: 500, required: true, placeholder: "What have we agreed to do?" } %></div>
+    <div><%= form.submit "Add decision", class: "button primary" %></div>
+  <% end %>
+</div>

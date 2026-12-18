@@ -1,0 +1,18 @@
+<%# @impl COLLABORATIVE_MENTIONS.identity %>
+<%= render "shared/errors", records: @item %>
+<%= form_with model: @item, scope: :work_item, url: @item.new_record? ? studio_project_work_items_path(@studio, @project, kind: @kind) : studio_project_work_item_path(@studio, @project, kind: @kind, id: @item.id), class: "stack-form" do |form| %>
+  <%= form.hidden_field :lock_version unless @item.new_record? %>
+  <% if @kind == "tasks" %>
+    <%= render "shared/mention_field", form: form, field: :title, label: "Name", label_class: nil, control: :text_field, options: { required: true, maxlength: 140, autofocus: true } %>
+    <%= render "shared/mention_field", form: form, field: :description, label: "Description", label_class: nil, options: { maxlength: 10000 } %>
+  <% else %>
+  <div class="field"><%= render "shared/mention_field", form: form, field: :title, label: "Name", label_class: nil, control: :text_field, options: { required: true, maxlength: 140, autofocus: true } %></div>
+  <% end %>
+  <% if @kind == "tasks" %><div class="field"><%= form.label :status, "State" %><%= form.select :status, Task::STATUS_LABELS.map { |state, label| [label, state] } %></div><% end %>
+  <% if @kind == "tasks" %><div class="field"><%= form.label :assignee_id, "Assigned to" %><%= form.select :assignee_id, @project.assignable_people.map { |person| [person.studio_name, person.id] }, include_blank: "Unassigned" %></div><% end %>
+  <% if @kind == "phases" %><div class="form-columns"><div class="field"><%= form.label :status, "State" %><%= form.select :status, Phase::STATUSES.map { |state| [state.humanize, state] } %></div><div class="field"><%= form.label :position, "Order" %><%= form.number_field :position, min: 0, max: 999, step: 1, required: true %></div></div><div class="field"><%= form.label :starts_on, "Start date" %><%= form.date_field :starts_on %></div><% else %><div class="field"><%= form.label :phase_id, "Phase" %><%= form.collection_select :phase_id, @project.phases, :id, :title, include_blank: "No phase" %></div><% end %>
+  <div class="field"><%= form.label :target_on, @kind == "deliverables" ? "Expected date" : "Target date" %><%= form.date_field :target_on %><small>Planned date changes are saved in the project's history.</small></div>
+  <% if @kind == "milestones" %><div class="field"><%= form.label :actual_on, "Actual date" %><%= form.date_field :actual_on %><small>Leave empty until this milestone is reached.</small></div><% end %>
+  <% if @studio.client_item_visibility_enabled? && @kind == "tasks" && @item.new_record? %><label class="client-visibility-choice"><%= form.check_box :visible_to_clients %> Visible to client</label><% end %>
+  <div class="form-actions"><%= form.submit "Save #{@kind.singularize}", class: "button primary" %><%= link_to "Cancel", work_studio_project_path(@studio, @project) %></div>
+<% end %>

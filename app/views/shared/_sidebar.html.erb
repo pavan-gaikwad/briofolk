@@ -1,0 +1,56 @@
+<%# @impl STUDIO_FOUNDATION.shell %>
+<details class="app-sidebar" open data-controller="sidebar" data-action="toggle->sidebar#remember keydown.esc->sidebar#close click@document->sidebar#dismiss">
+  <summary data-action="click->sidebar#toggle" aria-label="Toggle navigation" title="Toggle navigation" aria-controls="primary-navigation">
+    <%= image_tag "/briofolk-mark.svg", class: "brand-mark", alt: "", width: 28, height: 28 %>
+    <span class="sidebar-title">briofolk</span>
+    <span class="sidebar-chevron" aria-hidden="true">‹</span>
+  </summary>
+  <div class="sidebar-content">
+  <nav id="primary-navigation" aria-label="<%= studio_navigation ? "Studio directories" : "Main navigation" %>">
+    <% if studio_navigation %>
+      <div class="sidebar-group">
+        <%= link_to @studio.name, studios_path, class: "sidebar-heading sidebar-studio-switcher", title: "Switch studio", aria: { label: "Switch studio" } %>
+        <% [
+          ["home", "Home", studio_path(@studio), controller_name == "studios" && action_name == "show"],
+          ["list-check", "My tasks", studio_tasks_path(@studio), controller_name == "studio_tasks"],
+          ["folders", "Projects", studio_projects_path(@studio), controller_name == "projects" && action_name == "index"],
+          ["messages", "Messages", studio_messages_path(@studio), controller_name == "studio_messages"],
+          ["file-text", "Files", studio_files_path(@studio), controller_name == "studio_files"]
+        ].each do |glyph, label, path, active| %>
+          <%= link_to path, class: "sidebar-link", title: label, aria: { current: active ? "page" : nil } do %><%= icon(glyph) %><span><%= label %></span><% end %>
+        <% end %>
+      </div>
+      <div class="sidebar-group sidebar-projects"><p class="sidebar-heading">Projects</p>
+        <% @studio.projects.visible_to(Current.user).where(parent_id: nil, status: %w[active on_hold]).order(updated_at: :desc).limit(8).each do |project| %>
+          <%= link_to icon_label(project.icon_name, project.title), studio_project_path(@studio, project), class: "sidebar-link", title: project.title, aria: { current: (@project&.id == project.id || @project&.parent_id == project.id) ? "page" : nil } %>
+        <% end %>
+        <%= link_to icon_label("plus", "New project"), new_studio_project_path(@studio), class: "sidebar-link", title: "New project" %>
+      </div>
+      <details class="sidebar-admin" <%= "open" if %w[clients people templates].include?(controller_name) || (controller_name == "studios" && action_name == "edit") %>><summary title="Studio admin" aria-label="Studio admin"><%= icon("settings") %><span>Studio admin</span></summary>
+        <% [["users", "Clients", studio_clients_path(@studio), controller_name == "clients"], ["user", "People", studio_people_path(@studio), controller_name == "people"], ["list-check", "Templates", studio_templates_path(@studio), controller_name == "templates"], ["settings", "Studio settings", edit_studio_path(@studio), controller_name == "studios" && action_name == "edit"]].each do |glyph, label, path, active| %>
+          <%= link_to icon_label(glyph, label), path, class: "sidebar-link", title: label, aria: { current: active ? "page" : nil } %>
+        <% end %>
+      </details>
+    <% else %>
+      <%= link_to icon_label("folders", "Your studios"), studios_path, class: "sidebar-link", title: "Your studios" %>
+      <div class="sidebar-group">
+        <%= link_to icon_label("plus", "Create a studio"), new_studio_path, class: "sidebar-link", title: "Create a studio", aria: { current: current_page?(new_studio_path) ? "page" : nil } %>
+      </div>
+    <% end %>
+  </nav>
+  <footer class="sidebar-account">
+    <button type="button" class="sidebar-account-button" popovertarget="account-menu" aria-label="Account menu" title="Account menu">
+      <%= icon("user") %>
+      <span><strong><%= Current.user.name_in(@studio) %></strong><small>Account</small></span>
+      <span class="account-chevron" aria-hidden="true">⌃</span>
+    </button>
+    <div id="account-menu" popover class="account-popover" role="group" aria-label="Your account">
+      <div class="account-identity"><strong><%= Current.user.name_in(@studio) %></strong><small><%= Current.user.email_address %></small></div>
+      <% if studio_navigation %>
+        <%= link_to icon_label("settings", "Notification preferences"), studio_notifications_path(@studio, anchor: "email-preferences") %>
+      <% end %>
+      <%= button_to icon_label("logout", "Sign out"), session_path, method: :delete, class: "text-button", aria: { label: "Sign out" } %>
+    </div>
+  </footer>
+  </div>
+</details>

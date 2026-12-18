@@ -1,0 +1,2 @@
+<div class="field"><%= label_tag :files, "Files" %><%= file_field_tag "files[]", id: "files", multiple: true, accept: Artifact::ACCEPT %></div>
+<div class="field"><%= label_tag :links, "HTTPS links (one per line)" %><%= text_area_tag :links, params[:links], rows: 2 %></div>

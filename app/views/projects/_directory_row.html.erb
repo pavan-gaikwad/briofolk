@@ -1,0 +1,20 @@
+<%# @impl STUDIO_FOUNDATION.shell %>
+<% favorite = @preferences[project.id]&.favorited? %>
+<% mine, open = @project_task_counts.fetch(project.id, [0, 0]) %>
+<li class="project-directory-row <%= 'is-nested' if local_assigns[:nested] %>" data-project-directory-target="item" data-search="<%= [project.title, project.client&.name].compact.join(' ').downcase %>">
+  <%= link_to work_studio_project_path(@studio, project), class: "project-directory-link", aria: { label: project.title } do %>
+    <span class="project-monogram" aria-hidden="true"><%= icon(project.icon_name) %></span>
+    <span class="project-summary">
+      <strong><%= project.title %><% if project.private? %><span class="project-lock-inline" title="Private project" aria-hidden="true"><%= icon("lock") %></span><% end %></strong>
+      <span class="card-meta">
+        <%= mine.positive? ? "#{pluralize(mine, 'task')} for you" : pluralize(open, "open task") %>
+        <% if project.client %> · <%= project.client.name %><% end %>
+        <% unless project.status == "active" %> · <%= project.status.humanize %><% end %>
+      </span>
+    </span>
+  <% end %>
+  <%= button_to icon("star"), favorite_studio_project_path(@studio, project), method: :patch, class: "row-action project-favorite #{'is-favorite' if favorite}", aria: { label: "Favorite #{project.title}", pressed: !!favorite } %>
+</li>
+<% project.children.visible_to(Current.user).sort_by(&:title).each do |child| %>
+  <%= render "projects/directory_row", project: child, nested: true %>
+<% end %>

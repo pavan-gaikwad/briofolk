@@ -1,0 +1,8 @@
+<%= link_to studio_project_edit_work_item_path(@studio, @project, kind: "milestones", id: milestone.to_param), id: "milestone-row-#{milestone.id}", class: "editor-milestone", data: { order: work_list_order(milestone) }, aria: { label: "Milestone: #{milestone.title}" } do %>
+  <span class="milestone-symbol" aria-hidden="true">◇</span>
+  <span class="milestone-copy"><small>Milestone</small><strong><%= milestone.title %></strong></span>
+  <% if milestone.phase %><span class="task-phase-tag"><%= milestone.phase.title %></span><% end %>
+  <span class="milestone-state"><%= milestone.actual_on ? "Reached" : "Upcoming" %></span>
+  <% if milestone.target_on %><time class="<%= "overdue" if !milestone.actual_on && milestone.target_on < @studio.today %>" datetime="<%= milestone.target_on.iso8601 %>"><%= milestone.target_on.strftime("%d %b %Y") %></time><% else %><span class="muted">No date</span><% end %>
+  <%= icon("arrow-right") %>
+<% end %>

@@ -1,0 +1,6 @@
+  <section data-layout-card="<%= card['key'] %>" data-layout-span="<%= card['span'] %>" data-action="dragover->project-layout#allowDrop drop->project-layout#canvasDrop" class="studio-activity project-activity" aria-labelledby="activity-title">
+<%= render "layout_handle", card: card %>
+    <div class="activity-heading"><h2 id="activity-title">Latest activity</h2></div>
+    <ol class="activity-list"><%= render partial: "studios/activity", collection: @activities.first(5), locals: { offset: 0 } %></ol>
+    <% if @activities.size > 5 %><details class="activity-more"><summary>Show earlier activity</summary><ol class="activity-list"><%= render partial: "studios/activity", collection: @activities.drop(5), locals: { offset: 5 } %></ol></details><% end %>
+  </section>

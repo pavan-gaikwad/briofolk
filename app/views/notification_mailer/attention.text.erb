@@ -1,0 +1,22 @@
+<%= @notification.label %>
+<% if (context = @notification.context_label).present? %>
+<%= context %>
+<% end %>
+<% if @notification.engagement %><%= @notification.engagement.kind_label %><% if @notification.engagement.project.client %> · Client <%= @notification.engagement.project.client.name %><% end %>
+<% end %>
+<% if @notification.user_id %>
+<% if (destination = @notification.destination).present? %>
+Open the item:
+<%= "#{root_url.chomp('/')}#{destination}" %>
+<% end %>
+Open your studio notifications:
+<%= studio_notifications_url(@notification.studio) %>
+<% else %>
+Open your guest room notifications in the browser where you signed in:
+<%= notifications_guest_room_url(engagement_id: @notification.engagement_id) %>
+
+Using another device? Request a fresh room link:
+<%= new_guest_return_url %>
+<% end %>
+
+You can turn off activity emails in your notification settings. Your inbox will still keep new updates.

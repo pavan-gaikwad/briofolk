@@ -1,0 +1,5 @@
+<% content_for :title, "Templates" %>
+<div class="workspace">
+  <div class="page-heading"><div><p class="section-label">Reusable processes</p><h1>Templates</h1><p class="muted">A beginning you can make your own.</p></div><%= link_to icon_label("plus", "New template"), new_studio_template_path(@studio), class: "button primary" %></div>
+  <div class="template-grid"><% @templates.each do |template| %><article class="template-choice"><p class="section-label"><%= template.studio_id ? "Studio · #{template.category}" : template.category %></p><h2><%= template.name %></h2><p class="muted"><%= template.description %></p><div class="form-actions"><%= link_to "Use #{template.name}", new_studio_project_path(@studio, template_id: template.id), class: "button secondary" %><% if template.studio_id %><%= link_to "Edit", edit_studio_template_path(@studio, template) %><% end %></div></article><% end %></div>
+</div>

@@ -1,0 +1,35 @@
+<%# @impl STUDIO_FOUNDATION.shell %>
+<% quick_projects = @studio.projects.visible_to(Current.user).where(status: %w[active on_hold]).order(updated_at: :desc, id: :desc) %>
+<% quick_projects = @studio.projects.visible_to(Current.user).order(updated_at: :desc, id: :desc) if quick_projects.empty? %>
+<% default_project = (@project if defined?(@project) && @project&.persisted?) || quick_projects.first %>
+<div id="mobile-quick-add" popover="auto" class="mobile-quick-sheet" role="dialog" aria-label="Quick actions">
+  <div class="mobile-quick-header">
+    <strong>Quick create</strong>
+    <button type="button" class="icon-button mobile-quick-close" popovertarget="mobile-quick-add" popovertargetaction="hide" aria-label="Close quick actions"><%= icon("x") %></button>
+  </div>
+  <% if default_project %>
+    <%= form_with url: studio_tasks_path(@studio), class: "mobile-quick-task-form" do %>
+      <%= hidden_field_tag :return_to, (controller_name == "studio_tasks" ? "tasks" : "studio") %>
+      <div class="field">
+        <label for="mobile-quick-task-title">New task</label>
+        <%= text_field_tag "work_item[title]", nil, id: "mobile-quick-task-title", placeholder: "What needs doing? (@person, !tomorrow)", required: true, maxlength: 140, autocomplete: "off", enterkeyhint: "done" %>
+      </div>
+      <div class="mobile-quick-row">
+        <label class="sr-only" for="mobile-quick-project-id">Project</label>
+        <%= select_tag :project_id, options_for_select(quick_projects.map { |project| [project.title, project.to_param] }, default_project.to_param), id: "mobile-quick-project-id", aria: { label: "Project" } %>
+        <button type="submit" class="button primary">Add task</button>
+      </div>
+    <% end %>
+  <% end %>
+  <div class="mobile-quick-links">
+    <%= render "shared/assistant_trigger", mobile: true if assistant_available %>
+    <%= link_to studio_files_path(@studio, upload: 1), class: "mobile-quick-link" do %>
+      <%= icon("file-text") %>
+      <span><strong>Upload file or link</strong><small>Share assets to a project</small></span>
+    <% end %>
+    <%= link_to new_studio_project_path(@studio), class: "mobile-quick-link" do %>
+      <%= icon("folders") %>
+      <span><strong>New project</strong><small>Start from a studio template</small></span>
+    <% end %>
+  </div>
+</div>

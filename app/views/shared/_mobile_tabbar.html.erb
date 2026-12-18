@@ -1,0 +1,28 @@
+<%# @impl STUDIO_FOUNDATION.shell %>
+<%
+  mention_unread = Notification.for_member(@studio, Current.user).mentions.unread.count
+  inbox_unread = Notification.for_member(@studio, Current.user).fyi.unread.count
+  tasks_active = (controller_name == "studios" && action_name == "show") || controller_name == "studio_tasks"
+  projects_active = controller_name.in?(%w[projects work_items work_relations task_details money_entries engagements decisions project_artifacts submissions])
+  files_active = controller_name == "studio_files"
+  messages_active = controller_name.in?(%w[studio_messages conversations comments])
+  inbox_active = controller_name == "notifications"
+  tabs = [
+    ["list-check", "Tasks", studio_path(@studio), tasks_active, 0],
+    ["folders", "Projects", studio_projects_path(@studio), projects_active, 0],
+    ["file-text", "Files", studio_files_path(@studio), files_active, 0],
+    ["messages", "Messages", studio_messages_path(@studio), messages_active, mention_unread],
+    ["bell", "Inbox", studio_notifications_path(@studio), inbox_active, inbox_unread]
+  ]
+%>
+<nav class="mobile-tabbar" aria-label="Mobile workspace navigation">
+  <% tabs.each do |glyph, label, path, active, badge| %>
+    <%= link_to path, class: "mobile-tab", aria: { current: (active ? "page" : nil), label: (badge.positive? ? "#{label} (#{badge} unread)" : label) } do %>
+      <span class="mobile-tab-icon">
+        <%= icon(glyph) %>
+        <% if badge.positive? %><span class="mobile-tab-badge" aria-hidden="true"><%= badge > 99 ? "99+" : badge %></span><% end %>
+      </span>
+      <span class="mobile-tab-label"><%= label %></span>
+    <% end %>
+  <% end %>
+</nav>
